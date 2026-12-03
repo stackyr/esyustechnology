@@ -124,6 +124,15 @@ export default function CustomizationTab({
       sections: Array.isArray(landingPage?.termsAndConditions?.sections) && landingPage.termsAndConditions.sections.length > 0
         ? landingPage.termsAndConditions.sections.map(s => ({ ...s }))
         : (LANDING_PAGE_SECTIONS?.termsAndConditions?.sections || []).map(s => ({ ...s }))
+    },
+    footer: {
+      ...(LANDING_PAGE_SECTIONS?.footer || {}),
+      ...(landingPage?.footer || {}),
+      ctaEyebrow: landingPage?.footer?.ctaEyebrow || landingPage?.contact?.footerCtaEyebrow || LANDING_PAGE_SECTIONS?.footer?.ctaEyebrow || '',
+      ctaTitle: landingPage?.footer?.ctaTitle || landingPage?.contact?.footerCtaTitle || LANDING_PAGE_SECTIONS?.footer?.ctaTitle || '',
+      badges: Array.isArray(landingPage?.footer?.badges) && landingPage.footer.badges.length > 0
+        ? [...landingPage.footer.badges]
+        : [...(LANDING_PAGE_SECTIONS?.footer?.badges || [])]
     }
   }));
 
@@ -218,6 +227,15 @@ export default function CustomizationTab({
             sections: Array.isArray(landingPage.termsAndConditions?.sections) && landingPage.termsAndConditions.sections.length > 0
               ? landingPage.termsAndConditions.sections.map(s => ({ ...s }))
               : (LANDING_PAGE_SECTIONS?.termsAndConditions?.sections || []).map(s => ({ ...s }))
+          },
+          footer: {
+            ...(LANDING_PAGE_SECTIONS?.footer || {}),
+            ...(landingPage.footer || {}),
+            ctaEyebrow: landingPage.footer?.ctaEyebrow || landingPage.contact?.footerCtaEyebrow || LANDING_PAGE_SECTIONS?.footer?.ctaEyebrow || '',
+            ctaTitle: landingPage.footer?.ctaTitle || landingPage.contact?.footerCtaTitle || LANDING_PAGE_SECTIONS?.footer?.ctaTitle || '',
+            badges: Array.isArray(landingPage.footer?.badges) && landingPage.footer.badges.length > 0
+              ? [...landingPage.footer.badges]
+              : [...(LANDING_PAGE_SECTIONS?.footer?.badges || [])]
           }
         });
       }
@@ -471,6 +489,54 @@ export default function CustomizationTab({
     setSaveSuccess(false);
   };
 
+  const handleFooterBadgeChange = (index, val) => {
+    setPageData((prev) => {
+      const badges = Array.isArray(prev.footer?.badges)
+        ? [...prev.footer.badges]
+        : [...(LANDING_PAGE_SECTIONS?.footer?.badges || [])];
+      badges[index] = val;
+      return {
+        ...prev,
+        footer: {
+          ...prev.footer,
+          badges
+        }
+      };
+    });
+    setSaveSuccess(false);
+  };
+
+  const handleAddFooterBadge = () => {
+    setPageData((prev) => {
+      const badges = Array.isArray(prev.footer?.badges) ? [...prev.footer.badges] : [];
+      badges.push('New Trust Guarantee');
+      return {
+        ...prev,
+        footer: {
+          ...prev.footer,
+          badges
+        }
+      };
+    });
+    setSaveSuccess(false);
+  };
+
+  const handleRemoveFooterBadge = (index) => {
+    setPageData((prev) => {
+      const badges = Array.isArray(prev.footer?.badges)
+        ? prev.footer.badges.filter((_, idx) => idx !== index)
+        : [];
+      return {
+        ...prev,
+        footer: {
+          ...prev.footer,
+          badges
+        }
+      };
+    });
+    setSaveSuccess(false);
+  };
+
   // Reset form inputs back to latest saved database version
   const handleResetFormToLatest = () => {
     isDirtyRef.current = false;
@@ -538,6 +604,15 @@ export default function CustomizationTab({
           sections: Array.isArray(landingPage.termsAndConditions?.sections) && landingPage.termsAndConditions.sections.length > 0
             ? landingPage.termsAndConditions.sections.map(s => ({ ...s }))
             : (LANDING_PAGE_SECTIONS?.termsAndConditions?.sections || []).map(s => ({ ...s }))
+        },
+        footer: {
+          ...(LANDING_PAGE_SECTIONS?.footer || {}),
+          ...(landingPage.footer || {}),
+          ctaEyebrow: landingPage.footer?.ctaEyebrow || landingPage.contact?.footerCtaEyebrow || LANDING_PAGE_SECTIONS?.footer?.ctaEyebrow || '',
+          ctaTitle: landingPage.footer?.ctaTitle || landingPage.contact?.footerCtaTitle || LANDING_PAGE_SECTIONS?.footer?.ctaTitle || '',
+          badges: Array.isArray(landingPage.footer?.badges) && landingPage.footer.badges.length > 0
+            ? [...landingPage.footer.badges]
+            : [...(LANDING_PAGE_SECTIONS?.footer?.badges || [])]
         }
       });
     }
@@ -2002,15 +2077,18 @@ export default function CustomizationTab({
 
             <div className="pt-2 border-t border-[var(--line)] space-y-3">
               <span className="text-xs font-bold text-[var(--c1)] uppercase font-mono tracking-wider">
-                Footer Floating Banner (FCTA) Copy
+                Footer Floating Banner (FCTA) &amp; Action Buttons
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Banner Eyebrow</label>
                   <input
                     type="text"
-                    value={pageData.contact.footerCtaEyebrow || 'Enterprise Precision • Zero Latency'}
-                    onChange={(e) => handlePageChange('contact', 'footerCtaEyebrow', e.target.value)}
+                    value={pageData.footer?.ctaEyebrow ?? pageData.contact.footerCtaEyebrow ?? ''}
+                    onChange={(e) => {
+                      handlePageChange('footer', 'ctaEyebrow', e.target.value);
+                      handlePageChange('contact', 'footerCtaEyebrow', e.target.value);
+                    }}
                     className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
                   />
                 </div>
@@ -2018,11 +2096,421 @@ export default function CustomizationTab({
                   <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Banner Title</label>
                   <input
                     type="text"
-                    value={pageData.contact.footerCtaTitle || 'Bring calm, high-performance precision to your billing counter.'}
-                    onChange={(e) => handlePageChange('contact', 'footerCtaTitle', e.target.value)}
+                    value={pageData.footer?.ctaTitle ?? pageData.contact.footerCtaTitle ?? ''}
+                    onChange={(e) => {
+                      handlePageChange('footer', 'ctaTitle', e.target.value);
+                      handlePageChange('contact', 'footerCtaTitle', e.target.value);
+                    }}
                     className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">Release Pill Label</label>
+                  <input
+                    type="text"
+                    value={pageData.footer?.releaseLabel || ''}
+                    onChange={(e) => handlePageChange('footer', 'releaseLabel', e.target.value)}
+                    placeholder="Release Status"
+                    className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">When Live Text</label>
+                  <input
+                    type="text"
+                    value={pageData.footer?.releaseLiveText || ''}
+                    onChange={(e) => handlePageChange('footer', 'releaseLiveText', e.target.value)}
+                    placeholder="Downloads Live"
+                    className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">When Coming Soon</label>
+                  <input
+                    type="text"
+                    value={pageData.footer?.releaseSoonText || ''}
+                    onChange={(e) => handlePageChange('footer', 'releaseSoonText', e.target.value)}
+                    placeholder="Coming Soon"
+                    className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">Call Button Prefix</label>
+                  <input
+                    type="text"
+                    value={pageData.footer?.callPrefix || ''}
+                    onChange={(e) => handlePageChange('footer', 'callPrefix', e.target.value)}
+                    placeholder="Call"
+                    className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer Card 2: Brand Column, Status Indicator & Meta Labels */}
+          <div className="p-6 rounded-2xl bg-white border border-[var(--line)] shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
+              <div>
+                <h3 className="text-base font-bold text-[var(--ink)]">Footer Brand, Status &amp; Metadata</h3>
+                <p className="text-xs text-[var(--muted)]">Footer logo, mission statement, system status pill, and leadership/domain/roadmap labels</p>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[var(--c1)] uppercase">Brand Column</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-3.5 rounded-xl bg-[var(--soft)] border border-[var(--line)] space-y-2">
+                <label className="block text-xs font-bold text-[var(--ink)]">Footer White Logo URL / Path</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.logoUrl || ''}
+                  onChange={(e) => handlePageChange('footer', 'logoUrl', e.target.value)}
+                  placeholder="/logo-horizontal-white.png"
+                  className="w-full px-3 py-1.5 rounded-lg border border-[var(--line)] bg-white text-xs font-mono text-[var(--ink)] focus:outline-none focus:border-[var(--c1)]"
+                />
+                {pageData.footer?.logoUrl && (
+                  <div className="p-2.5 rounded-lg bg-[var(--dark)] inline-flex items-center">
+                    <img src={pageData.footer.logoUrl} alt="Footer Logo Preview" className="h-8 w-auto object-contain" />
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--ink)] mb-1">System Status Indicator Text</label>
+                  <input
+                    type="text"
+                    value={pageData.footer?.statusText || ''}
+                    onChange={(e) => handlePageChange('footer', 'statusText', e.target.value)}
+                    placeholder="All systems monitoring normally"
+                    className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Footer About Mission Statement</label>
+                  <textarea
+                    rows={2}
+                    value={brandData.footerAbout || ''}
+                    onChange={(e) => handleBrandChange('footerAbout', e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Leadership Label</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.leadershipLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'leadershipLabel', e.target.value)}
+                  placeholder="Leadership"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Domain Label</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.domainLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'domainLabel', e.target.value)}
+                  placeholder="Domain"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Roadmap Label</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.roadmapLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'roadmapLabel', e.target.value)}
+                  placeholder="Incorporation Roadmap"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Footer Card 3: Navigation Columns & Headquarters Labels */}
+          <div className="p-6 rounded-2xl bg-white border border-[var(--line)] shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
+              <div>
+                <h3 className="text-base font-bold text-[var(--ink)]">Footer Navigation Columns &amp; Headings</h3>
+                <p className="text-xs text-[var(--muted)]">Customize headings and CTA link labels for Applications, Services &amp; Headquarters columns</p>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[var(--c1)] uppercase">Columns</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Applications Column Title</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.appsColumnTitle || ''}
+                  onChange={(e) => handlePageChange('footer', 'appsColumnTitle', e.target.value)}
+                  placeholder="Applications"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Applications Footer Link Label</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.appsCtaLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'appsCtaLabel', e.target.value)}
+                  placeholder="Explore Software Packages →"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Services Column Title</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.servicesColumnTitle || ''}
+                  onChange={(e) => handlePageChange('footer', 'servicesColumnTitle', e.target.value)}
+                  placeholder="Services"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Services Footer Link Label</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.servicesCtaLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'servicesCtaLabel', e.target.value)}
+                  placeholder="View All Services (Catalog) →"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">HQ Column Title</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.hqColumnTitle || ''}
+                  onChange={(e) => handlePageChange('footer', 'hqColumnTitle', e.target.value)}
+                  placeholder="Headquarters"
+                  className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">Address Label</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.addressLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'addressLabel', e.target.value)}
+                  placeholder="Address"
+                  className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">Phone Desk Label</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.deskLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'deskLabel', e.target.value)}
+                  placeholder="Direct Desk"
+                  className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">Email Inquiries Label</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.inquiriesLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'inquiriesLabel', e.target.value)}
+                  placeholder="Inquiries"
+                  className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Footer Card 4: Product Releases / Newsletter Box */}
+          <div className="p-6 rounded-2xl bg-white border border-[var(--line)] shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
+              <div>
+                <h3 className="text-base font-bold text-[var(--ink)]">Footer Newsletter / Release Subscription</h3>
+                <p className="text-xs text-[var(--muted)]">Heading, description, input placeholder and confirmation message</p>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[var(--c1)] uppercase">Newsletter</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Newsletter Heading</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.newsletterTitle || ''}
+                  onChange={(e) => handlePageChange('footer', 'newsletterTitle', e.target.value)}
+                  placeholder="Product Releases"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Email Input Placeholder</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.newsletterPlaceholder || ''}
+                  onChange={(e) => handlePageChange('footer', 'newsletterPlaceholder', e.target.value)}
+                  placeholder="billing@yourstore.in"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs font-mono text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Newsletter Description</label>
+              <textarea
+                rows={2}
+                value={pageData.footer?.newsletterDesc || ''}
+                onChange={(e) => handlePageChange('footer', 'newsletterDesc', e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Subscription Confirmation Message</label>
+              <input
+                type="text"
+                value={pageData.footer?.newsletterSuccessText || ''}
+                onChange={(e) => handlePageChange('footer', 'newsletterSuccessText', e.target.value)}
+                placeholder="Thank you for subscribing to releases!"
+                className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+              />
+            </div>
+          </div>
+
+          {/* Footer Card 5: Bottom Bar, Copyright, Legal Labels & Trust Badges */}
+          <div className="p-6 rounded-2xl bg-white border border-[var(--line)] shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
+              <div>
+                <h3 className="text-base font-bold text-[var(--ink)]">Footer Base Bar, Legal Links &amp; Trust Badges</h3>
+                <p className="text-xs text-[var(--muted)]">Copyright line, legal link labels, admin access visibility, back-to-top button and badges</p>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-[var(--c1)] uppercase">Bottom Bar</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Copyright Year / Prefix</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.copyrightPrefix || ''}
+                  onChange={(e) => handlePageChange('footer', 'copyrightPrefix', e.target.value)}
+                  placeholder="© 2026–2027"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Copyright Rights Text</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.copyrightMiddle || ''}
+                  onChange={(e) => handlePageChange('footer', 'copyrightMiddle', e.target.value)}
+                  placeholder="All rights reserved. Registered under domain"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">Privacy Link Text</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.privacyLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'privacyLabel', e.target.value)}
+                  placeholder="Privacy Policy"
+                  className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">Terms Link Text</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.termsLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'termsLabel', e.target.value)}
+                  placeholder="Terms & Conditions"
+                  className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">Admin Link Text</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.adminLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'adminLabel', e.target.value)}
+                  placeholder="Admin Access"
+                  className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[var(--ink)] mb-1">Top Button Label</label>
+                <input
+                  type="text"
+                  value={pageData.footer?.topButtonLabel || ''}
+                  onChange={(e) => handlePageChange('footer', 'topButtonLabel', e.target.value)}
+                  placeholder="↑ Top"
+                  className="w-full px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                />
+              </div>
+            </div>
+
+            <label className="inline-flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={pageData.footer?.showAdminLink !== false}
+                onChange={(e) => handlePageChange('footer', 'showAdminLink', e.target.checked)}
+                className="w-4 h-4 accent-[var(--c1)] rounded cursor-pointer"
+              />
+              <span className="text-xs font-semibold text-[var(--ink)]">
+                Show &ldquo;Admin Access&rdquo; link in footer bottom bar
+              </span>
+            </label>
+
+            {/* Footer Trust Badges */}
+            <div className="pt-3 border-t border-[var(--line)] space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[var(--ink)] uppercase font-mono tracking-wider">
+                  Footer Trust Badges ({(pageData.footer?.badges || []).length})
+                </span>
+                <button
+                  type="button"
+                  onClick={handleAddFooterBadge}
+                  className="px-3 py-1.5 rounded-xl bg-[var(--dark)] hover:bg-stone-800 text-white text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[var(--c1)]" />
+                  <span>Add Badge</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {(pageData.footer?.badges || []).map((badgeText, idx) => (
+                  <div key={idx} className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--soft)] border border-[var(--line)]">
+                    <input
+                      type="text"
+                      value={badgeText}
+                      onChange={(e) => handleFooterBadgeChange(idx, e.target.value)}
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-[var(--line)] bg-white text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--c1)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveFooterBadge(idx)}
+                      className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+                      title="Remove badge"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

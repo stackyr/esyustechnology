@@ -142,19 +142,11 @@ async function seedMongoDefaults() {
   try {
     const local = getDB();
 
-    // 1. Brand: Create if empty or sync if db.json is newer or fields differ
-    let brandDoc = await Brand.findOne();
+    // 1. Brand: Seed ONLY if empty (never overwrite live MongoDB customizations on boot)
+    const brandDoc = await Brand.findOne().lean();
     if (!brandDoc && local.brand) {
       await Brand.create(local.brand);
       console.log('[MERN: MongoDB] Seeded initial Brand configuration.');
-    } else if (brandDoc && local.brand) {
-      const isNewer = local.brand.updatedAt && (!brandDoc.updatedAt || new Date(local.brand.updatedAt) > new Date(brandDoc.updatedAt));
-      const hasDiff = local.brand.founder !== brandDoc.founder || local.brand.coFounder !== brandDoc.coFounder;
-      if (isNewer || hasDiff) {
-        Object.assign(brandDoc, local.brand);
-        await brandDoc.save();
-        console.log(`[MERN: MongoDB] Synchronized Brand in MongoDB Atlas ( / ).`);
-      }
     }
 
     // 2. Services
@@ -189,18 +181,26 @@ async function seedMongoDefaults() {
 
     // 5. Inquiries: Never auto-seed dummy inquiries into production leads database
 
-    // 6. Landing Page: Create if empty or sync if db.json is newer or team differs
-    let landingDoc = await LandingPage.findOne();
+    // 6. Landing Page: Seed ONLY if empty; never overwrite existing live MongoDB customizations!
+    const landingDoc = await LandingPage.findOne().lean();
     if (!landingDoc && local.landingPage) {
       await LandingPage.create(local.landingPage);
       console.log('[MERN: MongoDB] Seeded initial Landing Page section copy and image URLs.');
     } else if (landingDoc && local.landingPage) {
-      const isNewer = local.landingPage.updatedAt && (!landingDoc.updatedAt || new Date(local.landingPage.updatedAt) > new Date(landingDoc.updatedAt));
-      const hasTeamDiff = JSON.stringify(local.landingPage.team?.members?.map(m => m.name)) !== JSON.stringify(landingDoc.team?.members?.map(m => m.name));
-      if (isNewer || hasTeamDiff) {
-        Object.assign(landingDoc, local.landingPage);
-        await landingDoc.save();
-        console.log('[MERN: MongoDB] Synchronized Landing Page in MongoDB Atlas.');
+      // Safely backfill only missing new legal subdocuments without touching existing customized sections
+      const missingPatch = {};
+      if (!landingDoc.privacyPolicy && local.landingPage.privacyPolicy) {
+        missingPatch.privacyPolicy = local.landingPage.privacyPolicy;
+      }
+      if (!landingDoc.termsAndConditions && local.landingPage.termsAndConditions) {
+        missingPatch.termsAndConditions = local.landingPage.termsAndConditions;
+      }
+      if (!landingDoc.footer && local.landingPage.footer) {
+        missingPatch.footer = local.landingPage.footer;
+      }
+      if (Object.keys(missingPatch).length > 0) {
+        await LandingPage.updateOne({ _id: landingDoc._id }, { $set: missingPatch });
+        console.log('[MERN: MongoDB] Backfilled missing legal page sections without altering existing data.');
       }
     }
 

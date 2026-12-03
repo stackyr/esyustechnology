@@ -635,6 +635,43 @@ export const LANDING_PAGE_SECTIONS = {
         content: "Custom software projects are governed by bespoke Statements of Work (SOW) outlining project scope, acceptance criteria, milestone schedules, and post-delivery warranty support."
       }
     ]
+  },
+  footer: {
+    logoUrl: "/logo-horizontal-white.png",
+    ctaEyebrow: "Enterprise Precision • Zero Cloud Latency",
+    ctaTitle: "Bring calm, offline precision to your billing counter.",
+    releaseLabel: "Release Status",
+    releaseLiveText: "Downloads Live",
+    releaseSoonText: "Coming Soon",
+    callPrefix: "Call",
+    statusText: "All systems monitoring normally",
+    leadershipLabel: "Leadership",
+    domainLabel: "Domain",
+    roadmapLabel: "Incorporation Roadmap",
+    appsColumnTitle: "Applications",
+    appsCtaLabel: "Explore Software Packages →",
+    servicesColumnTitle: "Services",
+    servicesCtaLabel: "View All Services (Catalog) →",
+    hqColumnTitle: "Headquarters",
+    addressLabel: "Address",
+    deskLabel: "Direct Desk",
+    inquiriesLabel: "Inquiries",
+    newsletterTitle: "Product Releases",
+    newsletterDesc: "Get notified of new offline billing builds, GST tariff updates, and hardware drivers.",
+    newsletterPlaceholder: "billing@yourstore.in",
+    newsletterSuccessText: "Thank you for subscribing to releases!",
+    copyrightPrefix: "© 2026–2027",
+    copyrightMiddle: "All rights reserved. Registered under domain",
+    privacyLabel: "Privacy Policy",
+    termsLabel: "Terms & Conditions",
+    adminLabel: "Admin Access",
+    showAdminLink: true,
+    topButtonLabel: "↑ Top",
+    badges: [
+      "100% Offline Resilience",
+      "Zero Cloud Latency",
+      "Direct Founder Support"
+    ]
   }
 };
 
@@ -699,6 +736,13 @@ export function applyDynamicData({ brand, services, products, faqs, landingPage 
       Object.assign(LANDING_PAGE_SECTIONS.termsAndConditions, landingPage.termsAndConditions);
       if (Array.isArray(landingPage.termsAndConditions.sections)) {
         LANDING_PAGE_SECTIONS.termsAndConditions.sections = landingPage.termsAndConditions.sections.map(s => ({ ...s }));
+      }
+    }
+    if (landingPage.footer) {
+      if (!LANDING_PAGE_SECTIONS.footer) LANDING_PAGE_SECTIONS.footer = {};
+      Object.assign(LANDING_PAGE_SECTIONS.footer, landingPage.footer);
+      if (Array.isArray(landingPage.footer.badges)) {
+        LANDING_PAGE_SECTIONS.footer.badges = [...landingPage.footer.badges];
       }
     }
   }
