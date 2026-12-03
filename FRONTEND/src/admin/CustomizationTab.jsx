@@ -23,7 +23,10 @@ import {
   Eye,
   User,
   Lock,
-  Users
+  Users,
+  Plus,
+  Trash2,
+  Shield
 } from 'lucide-react';
 import {
   COMPANY_INFO,
@@ -107,7 +110,21 @@ export default function CustomizationTab({
     },
     reviewsSection: { ...(LANDING_PAGE_SECTIONS?.reviewsSection || {}), ...(landingPage?.reviewsSection || {}) },
     downloadSection: { ...(LANDING_PAGE_SECTIONS?.downloadSection || {}), ...(landingPage?.downloadSection || {}) },
-    contact: { ...(LANDING_PAGE_SECTIONS?.contact || {}), ...(landingPage?.contact || {}) }
+    contact: { ...(LANDING_PAGE_SECTIONS?.contact || {}), ...(landingPage?.contact || {}) },
+    privacyPolicy: {
+      ...(LANDING_PAGE_SECTIONS?.privacyPolicy || {}),
+      ...(landingPage?.privacyPolicy || {}),
+      sections: Array.isArray(landingPage?.privacyPolicy?.sections) && landingPage.privacyPolicy.sections.length > 0
+        ? landingPage.privacyPolicy.sections.map(s => ({ ...s }))
+        : (LANDING_PAGE_SECTIONS?.privacyPolicy?.sections || []).map(s => ({ ...s }))
+    },
+    termsAndConditions: {
+      ...(LANDING_PAGE_SECTIONS?.termsAndConditions || {}),
+      ...(landingPage?.termsAndConditions || {}),
+      sections: Array.isArray(landingPage?.termsAndConditions?.sections) && landingPage.termsAndConditions.sections.length > 0
+        ? landingPage.termsAndConditions.sections.map(s => ({ ...s }))
+        : (LANDING_PAGE_SECTIONS?.termsAndConditions?.sections || []).map(s => ({ ...s }))
+    }
   }));
 
   // Admin credentials state
@@ -187,7 +204,21 @@ export default function CustomizationTab({
           },
           reviewsSection: { ...(LANDING_PAGE_SECTIONS?.reviewsSection || {}), ...(landingPage.reviewsSection || {}) },
           downloadSection: { ...(LANDING_PAGE_SECTIONS?.downloadSection || {}), ...(landingPage.downloadSection || {}) },
-          contact: { ...(LANDING_PAGE_SECTIONS?.contact || {}), ...(landingPage.contact || {}) }
+          contact: { ...(LANDING_PAGE_SECTIONS?.contact || {}), ...(landingPage.contact || {}) },
+          privacyPolicy: {
+            ...(LANDING_PAGE_SECTIONS?.privacyPolicy || {}),
+            ...(landingPage.privacyPolicy || {}),
+            sections: Array.isArray(landingPage.privacyPolicy?.sections) && landingPage.privacyPolicy.sections.length > 0
+              ? landingPage.privacyPolicy.sections.map(s => ({ ...s }))
+              : (LANDING_PAGE_SECTIONS?.privacyPolicy?.sections || []).map(s => ({ ...s }))
+          },
+          termsAndConditions: {
+            ...(LANDING_PAGE_SECTIONS?.termsAndConditions || {}),
+            ...(landingPage.termsAndConditions || {}),
+            sections: Array.isArray(landingPage.termsAndConditions?.sections) && landingPage.termsAndConditions.sections.length > 0
+              ? landingPage.termsAndConditions.sections.map(s => ({ ...s }))
+              : (LANDING_PAGE_SECTIONS?.termsAndConditions?.sections || []).map(s => ({ ...s }))
+          }
         });
       }
     }
@@ -383,6 +414,63 @@ export default function CustomizationTab({
     setSaveSuccess(false);
   };
 
+  const handleLegalSectionChange = (docKey, index, field, val) => {
+    setPageData((prev) => {
+      const fallbackSections = LANDING_PAGE_SECTIONS?.[docKey]?.sections || [];
+      const currentSections = Array.isArray(prev[docKey]?.sections)
+        ? prev[docKey].sections.map(s => ({ ...s }))
+        : fallbackSections.map(s => ({ ...s }));
+      if (currentSections[index]) {
+        currentSections[index] = { ...currentSections[index], [field]: val };
+      }
+      return {
+        ...prev,
+        [docKey]: {
+          ...prev[docKey],
+          sections: currentSections
+        }
+      };
+    });
+    setSaveSuccess(false);
+  };
+
+  const handleAddLegalSection = (docKey) => {
+    setPageData((prev) => {
+      const currentSections = Array.isArray(prev[docKey]?.sections)
+        ? prev[docKey].sections.map(s => ({ ...s }))
+        : [];
+      const nextNum = currentSections.length + 1;
+      currentSections.push({
+        title: `${nextNum}. New Policy Clause`,
+        content: ''
+      });
+      return {
+        ...prev,
+        [docKey]: {
+          ...prev[docKey],
+          sections: currentSections
+        }
+      };
+    });
+    setSaveSuccess(false);
+  };
+
+  const handleRemoveLegalSection = (docKey, index) => {
+    setPageData((prev) => {
+      const currentSections = Array.isArray(prev[docKey]?.sections)
+        ? prev[docKey].sections.filter((_, idx) => idx !== index)
+        : [];
+      return {
+        ...prev,
+        [docKey]: {
+          ...prev[docKey],
+          sections: currentSections
+        }
+      };
+    });
+    setSaveSuccess(false);
+  };
+
   // Reset form inputs back to latest saved database version
   const handleResetFormToLatest = () => {
     isDirtyRef.current = false;
@@ -436,7 +524,21 @@ export default function CustomizationTab({
         },
         reviewsSection: { ...(LANDING_PAGE_SECTIONS?.reviewsSection || {}), ...(landingPage.reviewsSection || {}) },
         downloadSection: { ...(LANDING_PAGE_SECTIONS?.downloadSection || {}), ...(landingPage.downloadSection || {}) },
-        contact: { ...(LANDING_PAGE_SECTIONS?.contact || {}), ...(landingPage.contact || {}) }
+        contact: { ...(LANDING_PAGE_SECTIONS?.contact || {}), ...(landingPage.contact || {}) },
+        privacyPolicy: {
+          ...(LANDING_PAGE_SECTIONS?.privacyPolicy || {}),
+          ...(landingPage.privacyPolicy || {}),
+          sections: Array.isArray(landingPage.privacyPolicy?.sections) && landingPage.privacyPolicy.sections.length > 0
+            ? landingPage.privacyPolicy.sections.map(s => ({ ...s }))
+            : (LANDING_PAGE_SECTIONS?.privacyPolicy?.sections || []).map(s => ({ ...s }))
+        },
+        termsAndConditions: {
+          ...(LANDING_PAGE_SECTIONS?.termsAndConditions || {}),
+          ...(landingPage.termsAndConditions || {}),
+          sections: Array.isArray(landingPage.termsAndConditions?.sections) && landingPage.termsAndConditions.sections.length > 0
+            ? landingPage.termsAndConditions.sections.map(s => ({ ...s }))
+            : (LANDING_PAGE_SECTIONS?.termsAndConditions?.sections || []).map(s => ({ ...s }))
+        }
       });
     }
 
@@ -477,6 +579,7 @@ export default function CustomizationTab({
     { id: 'reviews', label: '9. Reviews & Proof', icon: MessageSquare, desc: 'Testimonial quote & verified author' },
     { id: 'download', label: '10. Download Releases', icon: FileText, desc: 'Installers lead & security notice' },
     { id: 'contactFooter', label: '11. Contact & Footer', icon: MessageSquare, desc: 'Hardware mockup & footer CTA' },
+    { id: 'legalPages', label: '12. Privacy & Terms', icon: ShieldCheck, desc: 'Privacy Policy & Terms & Conditions pages' },
   ];
 
   return (
@@ -1923,6 +2026,168 @@ export default function CustomizationTab({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* 12. PRIVACY POLICY & TERMS AND CONDITIONS PAGES TAB           */}
+      {/* ------------------------------------------------------------- */}
+      {activeSubTab === 'legalPages' && (
+        <div className="space-y-6">
+          {[
+            {
+              key: 'privacyPolicy',
+              label: 'Privacy Policy Page',
+              badge: '#privacy-policy',
+              desc: 'Customize the dedicated Privacy Policy page & footer link destination',
+              icon: Shield
+            },
+            {
+              key: 'termsAndConditions',
+              label: 'Terms & Conditions Page',
+              badge: '#terms-and-conditions',
+              desc: 'Customize the dedicated Terms & Conditions page & footer link destination',
+              icon: FileText
+            }
+          ].map(({ key, label, badge, desc, icon: DocIcon }) => {
+            const doc = pageData[key] || {};
+            const sections = Array.isArray(doc.sections) ? doc.sections : [];
+
+            return (
+              <div key={key} className="p-6 rounded-2xl bg-white border border-[var(--line)] shadow-xs space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--line)]">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-[var(--soft)] border border-[var(--line)] text-[var(--c1)] flex items-center justify-center shrink-0">
+                      <DocIcon className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-[var(--ink)]">{label}</h3>
+                      <p className="text-xs text-[var(--muted)]">{desc}</p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-mono font-bold text-[var(--c1)] px-2.5 py-1 rounded-full bg-[var(--soft)] border border-[var(--line)]">
+                    {badge}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Page Eyebrow</label>
+                    <input
+                      type="text"
+                      value={doc.eyebrow || ''}
+                      onChange={(e) => handlePageChange(key, 'eyebrow', e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Page Title</label>
+                    <input
+                      type="text"
+                      value={doc.title || ''}
+                      onChange={(e) => handlePageChange(key, 'title', e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs font-bold text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Intro / Lead Summary</label>
+                  <textarea
+                    rows={2}
+                    value={doc.lead || ''}
+                    onChange={(e) => handlePageChange(key, 'lead', e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Last Updated</label>
+                    <input
+                      type="text"
+                      value={doc.lastUpdated || ''}
+                      onChange={(e) => handlePageChange(key, 'lastUpdated', e.target.value)}
+                      placeholder="October 2026"
+                      className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs font-mono text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--ink)] mb-1">Footer Note / Jurisdiction</label>
+                    <input
+                      type="text"
+                      value={doc.footerNote || ''}
+                      onChange={(e) => handlePageChange(key, 'footerNote', e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs text-[var(--ink)] focus:bg-white focus:outline-none focus:border-[var(--c1)]"
+                    />
+                  </div>
+                </div>
+
+                {/* Clauses / Sections */}
+                <div className="pt-2 border-t border-[var(--line)] space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[var(--ink)] uppercase font-mono tracking-wider">
+                      Document Sections ({sections.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleAddLegalSection(key)}
+                      className="px-3 py-1.5 rounded-xl bg-[var(--dark)] hover:bg-stone-800 text-white text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[var(--c1)]" />
+                      <span>Add Section</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {sections.map((sec, idx) => (
+                      <div key={idx} className="p-4 rounded-xl bg-[var(--soft)] border border-[var(--line)] space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono font-bold text-[var(--c1)] uppercase">
+                            Section {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLegalSection(key, idx)}
+                            className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                            title="Remove section"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-stone-600 mb-1">Section Heading</label>
+                          <input
+                            type="text"
+                            value={sec.title || ''}
+                            onChange={(e) => handleLegalSectionChange(key, idx, 'title', e.target.value)}
+                            className="w-full px-3 py-1.5 rounded-lg border border-[var(--line)] bg-white text-xs font-bold text-[var(--ink)] focus:outline-none focus:border-[var(--c1)]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-stone-600 mb-1">Section Content</label>
+                          <textarea
+                            rows={3}
+                            value={sec.content || ''}
+                            onChange={(e) => handleLegalSectionChange(key, idx, 'content', e.target.value)}
+                            className="w-full px-3 py-1.5 rounded-lg border border-[var(--line)] bg-white text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--c1)] leading-relaxed"
+                          />
+                        </div>
+                      </div>
+                    ))}
+
+                    {sections.length === 0 && (
+                      <div className="p-4 rounded-xl border border-dashed border-[var(--line)] text-center text-xs text-[var(--muted)]">
+                        No sections added yet. Click &ldquo;Add Section&rdquo; to create clauses for this page.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 

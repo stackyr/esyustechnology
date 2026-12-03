@@ -252,12 +252,30 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onSelectService, on
         <div className="foot__base">
           <div className="foot__legal">
             <span>© 2026–2027 <strong className="text-white">{COMPANY_INFO.name}</strong>. All rights reserved. Registered under domain <span className="text-[var(--c3)] font-mono">{COMPANY_INFO.domain}</span>.</span>
-            <button type="button" onClick={onOpenPrivacy} className="link cursor-pointer">
+            <a
+              href="#privacy-policy"
+              onClick={(e) => {
+                if (onOpenPrivacy) {
+                  e.preventDefault();
+                  onOpenPrivacy();
+                }
+              }}
+              className="link cursor-pointer"
+            >
               Privacy Policy
-            </button>
-            <button type="button" onClick={onOpenTerms} className="link cursor-pointer">
-              Terms of Use
-            </button>
+            </a>
+            <a
+              href="#terms-and-conditions"
+              onClick={(e) => {
+                if (onOpenTerms) {
+                  e.preventDefault();
+                  onOpenTerms();
+                }
+              }}
+              className="link cursor-pointer"
+            >
+              Terms &amp; Conditions
+            </a>
             <button
               type="button"
               onClick={onOpenAdmin || (() => { window.location.hash = '#admin'; })}

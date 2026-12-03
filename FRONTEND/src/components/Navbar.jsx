@@ -7,7 +7,11 @@ export default function Navbar({
   onContactClick,
   isDownloadsPage = false,
   isServicesPage = false,
+  isPrivacyPage = false,
+  isTermsPage = false,
   onOpenServicesPage,
+  onOpenPrivacyPage,
+  onOpenTermsPage,
   onBackToHome,
   onNavigateSection,
   dataVersion = 0
@@ -18,6 +22,7 @@ export default function Navbar({
   const [isSolid, setIsSolid] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState(null);
 
   useEffect(() => {
     let lastY = window.scrollY;
@@ -65,9 +70,55 @@ export default function Navbar({
     lenisScrollTo(id === 'home' || id === '#home' ? 0 : id, { offset: -80 });
   };
 
+  const isSubPage = isDownloadsPage || isServicesPage || isPrivacyPage || isTermsPage;
+
   const handleNavClick = (id) => {
     setMobileMenuOpen(false);
-    if (isDownloadsPage || isServicesPage) {
+    setOpenGroup(null);
+
+    if (id === 'privacy-policy') {
+      if (isPrivacyPage) {
+        lenisScrollTo(0);
+      } else if (onOpenPrivacyPage) {
+        onOpenPrivacyPage();
+      } else if (onNavigateSection) {
+        onNavigateSection('privacy-policy');
+      }
+      return;
+    }
+
+    if (id === 'terms-and-conditions') {
+      if (isTermsPage) {
+        lenisScrollTo(0);
+      } else if (onOpenTermsPage) {
+        onOpenTermsPage();
+      } else if (onNavigateSection) {
+        onNavigateSection('terms-and-conditions');
+      }
+      return;
+    }
+
+    if (id === 'services-catalog') {
+      if (isServicesPage) {
+        lenisScrollTo(0);
+      } else if (onOpenServicesPage) {
+        onOpenServicesPage();
+      } else if (onNavigateSection) {
+        onNavigateSection('services-catalog');
+      }
+      return;
+    }
+
+    if (id === 'home') {
+      if (isSubPage && onBackToHome) {
+        onBackToHome();
+      } else {
+        scrollTo('home');
+      }
+      return;
+    }
+
+    if (isSubPage) {
       if (id === 'download') {
         if (isDownloadsPage) {
           lenisScrollTo(0);
@@ -75,16 +126,6 @@ export default function Navbar({
           onDownloadClick();
         }
         return;
-      }
-      if (id === 'services') {
-        if (isServicesPage) {
-          lenisScrollTo(0);
-          return;
-        }
-        if (onOpenServicesPage) {
-          onOpenServicesPage();
-          return;
-        }
       }
       if (onNavigateSection) {
         onNavigateSection(id);
@@ -100,6 +141,63 @@ export default function Navbar({
     }
   };
 
+  const desktopNavGroups = [
+    {
+      key: 'company',
+      label: 'Company',
+      defaultId: 'about',
+      items: [
+        { label: 'About Us', id: 'about' },
+        { label: 'Why Choose Us', id: 'why-choose-us' },
+        { label: 'Our Team', id: 'team' },
+        { label: 'Client Reviews', id: 'reviews' },
+      ]
+    },
+    {
+      key: 'services',
+      label: 'Services',
+      defaultId: 'services',
+      active: isServicesPage,
+      items: [
+        { label: 'Engineering Capabilities', id: 'services' },
+        { label: 'All Services Catalog', id: 'services-catalog', badge: 'Page', active: isServicesPage },
+      ]
+    },
+    {
+      key: 'products',
+      label: 'Software',
+      defaultId: 'applications',
+      active: isDownloadsPage,
+      items: [
+        { label: 'All Applications', id: 'applications' },
+        { label: 'Finance Flow', id: 'featured-product', badge: 'Flagship' },
+        { label: 'Download Center', id: 'download', badge: 'Page', active: isDownloadsPage },
+      ]
+    },
+    {
+      key: 'pages',
+      label: 'Pages',
+      defaultId: null,
+      active: isSubPage,
+      items: [
+        { label: 'Home', id: 'home', active: !isSubPage },
+        { label: 'Services Catalog', id: 'services-catalog', active: isServicesPage },
+        { label: 'Downloads', id: 'download', active: isDownloadsPage },
+        { label: 'Privacy Policy', id: 'privacy-policy', active: isPrivacyPage },
+        { label: 'Terms & Conditions', id: 'terms-and-conditions', active: isTermsPage },
+      ]
+    },
+    {
+      key: 'support',
+      label: 'Support',
+      defaultId: 'contact',
+      items: [
+        { label: 'FAQ & Help', id: 'faq' },
+        { label: 'Contact Us', id: 'contact' },
+      ]
+    }
+  ];
+
   const navLinks = [
     { label: 'About', id: 'about' },
     { label: 'Services', id: 'services' },
@@ -111,6 +209,8 @@ export default function Navbar({
     { label: 'Downloads', id: 'download' },
     { label: 'FAQ', id: 'faq' },
     { label: 'Contact', id: 'contact' },
+    { label: 'Privacy Policy', id: 'privacy-policy' },
+    { label: 'Terms & Conditions', id: 'terms-and-conditions' },
   ];
 
   return (
@@ -126,7 +226,7 @@ export default function Navbar({
             href="#home"
             onClick={(e) => {
               e.preventDefault();
-              if ((isDownloadsPage || isServicesPage) && onBackToHome) {
+              if (isSubPage && onBackToHome) {
                 onBackToHome();
               } else {
                 scrollTo('home');
@@ -142,35 +242,79 @@ export default function Navbar({
             {/* Mobile / Tablet Status Pill */}
             <span className="inline-flex xl:hidden items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[9.5px] font-mono font-bold text-emerald-800 tracking-tight shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              {isDownloadsPage ? 'Apps' : isServicesPage ? 'Services' : (COMPANY_INFO.navBadge || 'Software')}
+              {isDownloadsPage ? 'Apps' : isServicesPage ? 'Services' : isPrivacyPage ? 'Privacy' : isTermsPage ? 'Terms' : (COMPANY_INFO.navBadge || 'Software')}
             </span>
             <span className="hidden xl:inline-flex items-center text-[9.5px] tracking-widest uppercase text-[var(--muted)] font-mono border-l border-[var(--line)] pl-2.5 ml-0.5 whitespace-nowrap">
-              {isDownloadsPage ? 'Software Center' : isServicesPage ? 'Engineering Catalog' : (COMPANY_INFO.navSubtitle || 'Enterprise Suite')}
+              {isDownloadsPage ? 'Software Center' : isServicesPage ? 'Engineering Catalog' : isPrivacyPage ? 'Privacy Policy' : isTermsPage ? 'Terms & Conditions' : (COMPANY_INFO.navSubtitle || 'Enterprise Suite')}
             </span>
           </a>
 
-          {/* Desktop Navigation Links */}
-          <nav className="nav desktop-nav" aria-label="Main Navigation">
-            <button className="link" onClick={() => handleNavClick('about')}>About</button>
-            <button className={`link ${isServicesPage ? 'text-[var(--c1)] font-bold bg-[var(--c1)]/10 px-2.5 py-1 rounded-lg' : ''}`} onClick={() => handleNavClick('services')}>Services</button>
-            <button className="link" onClick={() => handleNavClick('applications')}>Applications</button>
-            <button className="link font-semibold text-[var(--c1)]" onClick={() => handleNavClick('featured-product')}>
-              Finance Flow
-            </button>
-            <button className="link" onClick={() => handleNavClick('why-choose-us')}>Why Us</button>
-            <button className="link" onClick={() => handleNavClick('team')}>Team</button>
-            <button className="link" onClick={() => handleNavClick('reviews')}>Reviews</button>
-            <button
-              className={`link font-medium ${isDownloadsPage
-                  ? 'text-[var(--c1)] font-bold bg-[var(--c1)]/10 px-2.5 py-1 rounded-lg'
-                  : 'hover:text-[var(--c1)]'
-                }`}
-              onClick={() => handleNavClick('download')}
-            >
-              Downloads
-            </button>
-            <button className="link" onClick={() => handleNavClick('faq')}>FAQ</button>
-            <button className="link" onClick={() => handleNavClick('contact')}>Contact</button>
+          {/* Desktop Navigation Links (Clean Group-Wise Hover Menus) */}
+          <nav
+            className="nav desktop-nav"
+            aria-label="Main Navigation"
+            onMouseLeave={() => setOpenGroup(null)}
+          >
+            {desktopNavGroups.map((group) => {
+              const isOpen = openGroup === group.key;
+              return (
+                <div
+                  key={group.key}
+                  className={`nav-group ${isOpen ? 'is-open' : ''}`}
+                  onMouseEnter={() => setOpenGroup(group.key)}
+                  onMouseLeave={() => setOpenGroup((prev) => (prev === group.key ? null : prev))}
+                >
+                  <button
+                    type="button"
+                    className={`nav-group__btn ${group.active ? 'text-[var(--c1)] font-semibold bg-[var(--c1)]/10' : ''}`}
+                    aria-expanded={isOpen}
+                    aria-haspopup="true"
+                    onClick={() => {
+                      if (group.defaultId) {
+                        handleNavClick(group.defaultId);
+                      } else {
+                        setOpenGroup((prev) => (prev === group.key ? null : group.key));
+                      }
+                    }}
+                  >
+                    <span>{group.label}</span>
+                    <svg
+                      className="nav-group__chev"
+                      viewBox="0 0 12 12"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 4.5 6 7.5 9 4.5" />
+                    </svg>
+                  </button>
+
+                  {isOpen && (
+                    <div className="nav-dropdown" role="menu">
+                      <div className="nav-dropdown__panel">
+                        {group.items.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => handleNavClick(item.id)}
+                            className={`nav-dropdown__item ${item.active ? 'is-active' : ''}`}
+                          >
+                            <span>{item.label}</span>
+                            {item.badge && (
+                              <span className="nav-dropdown__badge">{item.badge}</span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
 
           {/* Header Action Tools */}
@@ -202,7 +346,7 @@ export default function Navbar({
             </button>
 
             {/* Primary Action CTA Button */}
-            {(isDownloadsPage || isServicesPage) ? (
+            {isSubPage ? (
               <button
                 className="btn btn--line btn--sm hidden lg:inline-flex shrink-0 whitespace-nowrap shadow-sm group"
                 onClick={onBackToHome}
@@ -293,18 +437,24 @@ export default function Navbar({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {navLinks.map((item, idx) => (
+              {navLinks.map((item, idx) => {
+                const isActiveMobileItem =
+                  (isDownloadsPage && item.id === 'download') ||
+                  (isServicesPage && item.id === 'services') ||
+                  (isPrivacyPage && item.id === 'privacy-policy') ||
+                  (isTermsPage && item.id === 'terms-and-conditions');
+                return (
                 <button
                   key={item.id}
                   onClick={() => handleNavClick(item.id)}
-                  className={`flex items-center justify-between p-3.5 rounded-xl border border-[var(--line)] text-left transition-all group ${isDownloadsPage && item.id === 'download'
+                  className={`flex items-center justify-between p-3.5 rounded-xl border border-[var(--line)] text-left transition-all group ${isActiveMobileItem
                       ? 'bg-[var(--c1)]/10 border-[var(--c1)]/40 font-bold'
                       : 'bg-white/70 hover:bg-white'
                     }`}
                 >
                   <div className="flex items-center gap-3">
                     <span className="text-xs font-mono text-[var(--muted)] group-hover:text-[var(--c1)]">
-                      0{idx + 1}
+                      {String(idx + 1).padStart(2, '0')}
                     </span>
                     <span className="text-base font-semibold text-[var(--ink)] group-hover:translate-x-1 transition-transform">
                       {item.label}
@@ -312,7 +462,8 @@ export default function Navbar({
                   </div>
                   <span className="text-xs text-[var(--muted)] group-hover:text-[var(--ink)]">→</span>
                 </button>
-              ))}
+                );
+              })}
             </div>
 
             {/* Quick App Downloads in Mobile Drawer */}
@@ -351,7 +502,7 @@ export default function Navbar({
                 className="btn btn--sm flex-1 sm:flex-none justify-center"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  if (isDownloadsPage || isServicesPage) {
+                  if (isSubPage) {
                     if (onBackToHome) onBackToHome();
                   } else {
                     if (onDownloadClick) onDownloadClick();
@@ -359,7 +510,7 @@ export default function Navbar({
                   }
                 }}
               >
-                <span>{(isDownloadsPage || isServicesPage) ? 'Back to Home' : 'Explore Packages'}</span>
+                <span>{isSubPage ? 'Back to Home' : 'Explore Packages'}</span>
               </button>
               <button
                 className="btn btn--line btn--sm flex-1 sm:flex-none justify-center"

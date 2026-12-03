@@ -13,6 +13,11 @@ const TeamMemberSchema = new mongoose.Schema({
   bio: { type: String, default: '' }
 }, { _id: false });
 
+const LegalSectionSchema = new mongoose.Schema({
+  title: { type: String, default: '' },
+  content: { type: String, default: '' }
+}, { _id: false });
+
 const LandingPageSchema = new mongoose.Schema({
   hero: {
     title: { type: String, default: "Engineered for speed, built for reliability" },
@@ -104,6 +109,22 @@ const LandingPageSchema = new mongoose.Schema({
     counterImage: { type: String, default: "https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&q=80&w=900" },
     footerCtaEyebrow: { type: String, default: "Enterprise Precision • Zero Cloud Latency" },
     footerCtaTitle: { type: String, default: "Bring calm, offline precision to your billing counter." }
+  },
+  privacyPolicy: {
+    eyebrow: { type: String, default: "Legal & Data Protection" },
+    title: { type: String, default: "Privacy Policy & Data Security" },
+    lead: { type: String, default: "This Privacy Policy outlines how Esyus Technology treats and protects customer data, website interactions, and 100% offline application databases." },
+    lastUpdated: { type: String, default: "October 2026" },
+    footerNote: { type: String, default: "Esyus Technology Legal Desk • 100% Offline Data Privacy Commitment" },
+    sections: [LegalSectionSchema]
+  },
+  termsAndConditions: {
+    eyebrow: { type: String, default: "Licensing & Service Agreement" },
+    title: { type: String, default: "Terms & Conditions" },
+    lead: { type: String, default: "By downloading, installing, or evaluating software developed by Esyus Technology, you agree to these Terms of Software License and Service." },
+    lastUpdated: { type: String, default: "October 2026" },
+    footerNote: { type: String, default: "Governing Law: Jurisdiction of Kolkata, West Bengal, India." },
+    sections: [LegalSectionSchema]
   }
 }, {
   timestamps: true,

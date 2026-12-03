@@ -101,6 +101,48 @@ const DEFAULT_DATA = {
       counterImage: "https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&q=80&w=900",
       footerCtaEyebrow: "Enterprise Precision • Zero Cloud Latency",
       footerCtaTitle: "Bring calm, offline precision to your billing counter."
+    },
+    privacyPolicy: {
+      eyebrow: "Legal & Data Protection",
+      title: "Privacy Policy & Data Security",
+      lead: "This Privacy Policy outlines how Esyus Technology treats and protects customer data, website interactions, and 100% offline application databases.",
+      lastUpdated: "October 2026",
+      footerNote: "Esyus Technology Legal Desk • 100% Offline Data Privacy Commitment",
+      sections: [
+        {
+          title: "1. 100% Offline Database Privacy",
+          content: "Our flagship desktop applications, including Finance Flow, Finance Flow Lite, and Finance Flow Flash, do not transmit your financial transactions, inventory, or GST invoices to external cloud servers. All sensitive business records remain exclusively on your local computer disk."
+        },
+        {
+          title: "2. Contact Form & Communications",
+          content: "Information submitted via our contact and enquiry form (name, email, mobile number, and project requirements) is utilized solely by our direct development and sales team to address your request. We never sell, rent, or trade your contact information to third-party telemarketers."
+        },
+        {
+          title: "3. Security Standards",
+          content: "We employ industry-standard encryption practices for custom enterprise applications. Local backups can be encrypted using AES-256 standard encryption keys."
+        }
+      ]
+    },
+    termsAndConditions: {
+      eyebrow: "Licensing & Service Agreement",
+      title: "Terms & Conditions",
+      lead: "By downloading, installing, or evaluating software developed by Esyus Technology, you agree to these Terms of Software License and Service.",
+      lastUpdated: "October 2026",
+      footerNote: "Governing Law: Jurisdiction of Kolkata, West Bengal, India.",
+      sections: [
+        {
+          title: "1. Software License Grant",
+          content: "Esyus Technology grants you a non-exclusive license to operate Finance Flow, Finance Flow Lite, Finance Flow Flash, and Bharat Yatra Sathi for lawful business and personal operations on authorized hardware systems."
+        },
+        {
+          title: "2. Offline Autonomy & Local Data Responsibility",
+          content: "Because Finance Flow operates 100% offline without remote cloud synchronization, users are encouraged to maintain periodic external drive backups of their database files using the software's built-in backup utility."
+        },
+        {
+          title: "3. Custom Development Engagements",
+          content: "Custom software projects are governed by bespoke Statements of Work (SOW) outlining project scope, acceptance criteria, milestone schedules, and post-delivery warranty support."
+        }
+      ]
     }
   },
   services: [

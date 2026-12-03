@@ -17,6 +17,7 @@ import ContactUs from './components/ContactUs';
 import Footer from './components/Footer';
 import DownloadsPage from './components/DownloadsPage';
 import ServicesPage from './components/ServicesPage';
+import LegalPage from './components/LegalPage';
 
 // Modals
 import ProductModal from './components/ProductModal';
@@ -62,6 +63,14 @@ export default function App() {
       window.location.hash.toLowerCase() === '#services-all' ||
       window.location.hash.toLowerCase() === '#all-services'
     );
+  });
+  const [isPrivacyPage, setIsPrivacyPage] = useState(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash.toLowerCase() : '';
+    return hash === '#privacy-policy' || hash === '#privacy';
+  });
+  const [isTermsPage, setIsTermsPage] = useState(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash.toLowerCase() : '';
+    return hash === '#terms-and-conditions' || hash === '#terms' || hash === '#terms-of-use';
   });
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
     return typeof window !== 'undefined' && !!localStorage.getItem('esyus_admin_token');
@@ -131,6 +140,8 @@ export default function App() {
       });
       setIsDownloadsPage(hash.includes('downloads'));
       setIsServicesPage(hash.includes('services-catalog') || hash === '#services-all' || hash === '#all-services');
+      setIsPrivacyPage(hash === '#privacy-policy' || hash === '#privacy');
+      setIsTermsPage(hash === '#terms-and-conditions' || hash === '#terms' || hash === '#terms-of-use');
     };
 
     const handleKeyDown = (e) => {
@@ -155,7 +166,7 @@ export default function App() {
 
   // Initialize Hearthly GSAP & Lenis smooth scroll engine (only on landing page)
   useEffect(() => {
-    if (isAdmin || isDownloadsPage || isServicesPage || isLoading) return;
+    if (isAdmin || isDownloadsPage || isServicesPage || isPrivacyPage || isTermsPage || isLoading) return;
     let cleanup = null;
     const timeout = setTimeout(() => {
       cleanup = initHearthlyAnimations();
@@ -165,7 +176,7 @@ export default function App() {
       clearTimeout(timeout);
       if (typeof cleanup === 'function') cleanup();
     };
-  }, [isAdmin, isDownloadsPage, isServicesPage, isLoading]);
+  }, [isAdmin, isDownloadsPage, isServicesPage, isPrivacyPage, isTermsPage, isLoading]);
 
   // Refresh ScrollTrigger whenever live data changes so triggers adjust to content heights
   useEffect(() => {
@@ -186,6 +197,8 @@ export default function App() {
   const handleOpenServicesPage = () => {
     setIsServicesPage(true);
     setIsDownloadsPage(false);
+    setIsPrivacyPage(false);
+    setIsTermsPage(false);
     window.location.hash = '#services-catalog';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -193,17 +206,42 @@ export default function App() {
   const handleOpenDownloadsPage = (product = null) => {
     setIsDownloadsPage(true);
     setIsServicesPage(false);
+    setIsPrivacyPage(false);
+    setIsTermsPage(false);
     window.location.hash = '#downloads';
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (product) setSelectedProduct(product);
   };
 
+  const handleOpenPrivacyPage = () => {
+    setIsPrivacyPage(true);
+    setIsTermsPage(false);
+    setIsDownloadsPage(false);
+    setIsServicesPage(false);
+    window.location.hash = '#privacy-policy';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenTermsPage = () => {
+    setIsTermsPage(true);
+    setIsPrivacyPage(false);
+    setIsDownloadsPage(false);
+    setIsServicesPage(false);
+    window.location.hash = '#terms-and-conditions';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleBackToHome = () => {
     setIsDownloadsPage(false);
     setIsServicesPage(false);
+    setIsPrivacyPage(false);
+    setIsTermsPage(false);
+    const hash = window.location.hash.toLowerCase();
     if (
-      window.location.hash.toLowerCase().includes('downloads') ||
-      window.location.hash.toLowerCase().includes('services')
+      hash.includes('downloads') ||
+      hash.includes('services') ||
+      hash.includes('privacy') ||
+      hash.includes('terms')
     ) {
       history.pushState(null, '', window.location.pathname);
     }
@@ -213,7 +251,23 @@ export default function App() {
   // Robust Cross-Page Navigation Engine: Switches back to landing page and polls until DOM element exists
   const navigateToSection = (sectionId) => {
     const rawId = (sectionId || '').startsWith('#') ? sectionId.slice(1) : (sectionId || '');
-    
+    const normalizedId = rawId.toLowerCase();
+
+    if (normalizedId === 'services-catalog' || normalizedId === 'services-all' || normalizedId === 'all-services') {
+      handleOpenServicesPage();
+      return;
+    }
+
+    if (normalizedId === 'privacy-policy' || normalizedId === 'privacy') {
+      handleOpenPrivacyPage();
+      return;
+    }
+
+    if (normalizedId === 'terms-and-conditions' || normalizedId === 'terms' || normalizedId === 'terms-of-use') {
+      handleOpenTermsPage();
+      return;
+    }
+
     const idMap = {
       'home': 'home',
       'about': 'about',
@@ -242,7 +296,7 @@ export default function App() {
     }
 
     // If user is already on the landing page:
-    if (!isDownloadsPage && !isServicesPage && !isAdmin) {
+    if (!isDownloadsPage && !isServicesPage && !isPrivacyPage && !isTermsPage && !isAdmin) {
       scrollToSection(targetId);
       return;
     }
@@ -250,6 +304,8 @@ export default function App() {
     // Leaving sub-page back to landing page:
     setIsDownloadsPage(false);
     setIsServicesPage(false);
+    setIsPrivacyPage(false);
+    setIsTermsPage(false);
     if (isAdmin) {
       setIsAdmin(false);
     }
@@ -362,12 +418,16 @@ export default function App() {
         dataVersion={dataVersion}
         isDownloadsPage={isDownloadsPage}
         isServicesPage={isServicesPage}
+        isPrivacyPage={isPrivacyPage}
+        isTermsPage={isTermsPage}
         onBackToHome={handleBackToHome}
         onNavigateSection={navigateToSection}
         onDownloadClick={handleOpenDownloadsPage}
         onOpenServicesPage={handleOpenServicesPage}
+        onOpenPrivacyPage={handleOpenPrivacyPage}
+        onOpenTermsPage={handleOpenTermsPage}
         onContactClick={() => {
-          if (isDownloadsPage || isServicesPage) {
+          if (isDownloadsPage || isServicesPage || isPrivacyPage || isTermsPage) {
             navigateToSection('contact');
           } else {
             handleContactClick();
@@ -390,6 +450,17 @@ export default function App() {
             onBackToHome={handleBackToHome}
             onSelectService={(service) => setSelectedService(service)}
             onEnquireService={handleEnquireService}
+            onRefresh={reloadAll}
+          />
+        ) : (isPrivacyPage || isTermsPage) ? (
+          <LegalPage
+            type={isPrivacyPage ? 'privacy' : 'terms'}
+            onBackToHome={handleBackToHome}
+            onSwitchType={(nextType) => {
+              if (nextType === 'privacy') handleOpenPrivacyPage();
+              else handleOpenTermsPage();
+            }}
+            onContactClick={() => navigateToSection('contact')}
             onRefresh={reloadAll}
           />
         ) : (
@@ -478,10 +549,10 @@ export default function App() {
       {/* 12. Footer */}
       <Footer
         dataVersion={dataVersion}
-        onOpenPrivacy={() => setLegalModalType('privacy')}
-        onOpenTerms={() => setLegalModalType('terms')}
+        onOpenPrivacy={handleOpenPrivacyPage}
+        onOpenTerms={handleOpenTermsPage}
         onSelectService={(srv) => {
-          if (isDownloadsPage || isServicesPage) {
+          if (isDownloadsPage || isServicesPage || isPrivacyPage || isTermsPage) {
             handleBackToHome();
             setTimeout(() => setSelectedService(srv), 80);
           } else {
