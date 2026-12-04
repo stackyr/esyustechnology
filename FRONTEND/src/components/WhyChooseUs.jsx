@@ -1,5 +1,6 @@
 import React from 'react';
 import { useData } from '../context/DataContext';
+import SmartImage from './SmartImage';
 
 export default function WhyChooseUs({ onContactClick, dataVersion = 0 }) {
   const { brand, landingPage } = useData();
@@ -10,35 +11,40 @@ export default function WhyChooseUs({ onContactClick, dataVersion = 0 }) {
   const pillars = [
     {
       tone: "tone-1",
-      image: pillarImages[0] || "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&q=80&w=700",
+      image: pillarImages[0],
+      fallbackImage: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&q=80&w=700",
       name: "Offline Autonomy",
       count: "100% Offline Uptime",
       desc: "Complete operational independence without needing internet or cloud servers."
     },
     {
       tone: "tone-3",
-      image: pillarImages[1] || "https://images.unsplash.com/photo-1556742044-3c52d6e88c62?auto=format&fit=crop&q=80&w=700",
+      image: pillarImages[1],
+      fallbackImage: "https://images.unsplash.com/photo-1556742044-3c52d6e88c62?auto=format&fit=crop&q=80&w=700",
       name: "Zero Lag",
       count: "<0.2s Keystroke Latency",
       desc: "Instant keystroke checkout designed for rapid retail counters."
     },
     {
       tone: "tone-4",
-      image: pillarImages[2] || "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=700",
+      image: pillarImages[2],
+      fallbackImage: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&q=80&w=700",
       name: "GST Invoicing",
       count: "100% Tax Compliant",
       desc: "Built-in CGST, SGST, IGST tax computations and HSN code automation."
     },
     {
       tone: "tone-2",
-      image: pillarImages[3] || "https://images.unsplash.com/photo-1556742111-a301076d9d18?auto=format&fit=crop&q=80&w=700",
+      image: pillarImages[3],
+      fallbackImage: "https://images.unsplash.com/photo-1556742111-a301076d9d18?auto=format&fit=crop&q=80&w=700",
       name: "Hardware Ready",
       count: "Thermal & Laser",
       desc: "Seamless interfacing with 2\"/3\" thermal receipt printers, cash drawers and scanners."
     },
     {
       tone: "tone-5",
-      image: pillarImages[4] || "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?auto=format&fit=crop&q=80&w=700",
+      image: pillarImages[4],
+      fallbackImage: "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?auto=format&fit=crop&q=80&w=700",
       name: "Dedicated Support",
       count: "Direct Founder Line",
       desc: "Technical troubleshooting and configuration support delivered directly by our core engineering team."
@@ -88,9 +94,11 @@ export default function WhyChooseUs({ onContactClick, dataVersion = 0 }) {
               style={{ '--arch': arch }}
             >
               <figure className={`plate__card ${tabClass} overflow-hidden relative group`}>
-                <img
+                <SmartImage
                   src={item.image}
+                  fallbackSrc={item.fallbackImage}
                   alt={item.name}
+                  dark
                   className="w-full h-full object-cover brightness-75 group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />

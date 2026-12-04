@@ -15,6 +15,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
+import SmartImage from './SmartImage';
 
 export default function DownloadsPage({ 
   onBackToHome, 
@@ -267,15 +268,12 @@ export default function DownloadsPage({
 
                     {/* Logo & Title */}
                     <div className="flex items-start gap-3.5 mb-3">
-                      <div className="w-12 h-12 rounded-xl bg-white border border-[var(--line)] p-1.5 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
-                        <img
-                          src={product.logo || '/finance-flow-logo.png'}
+                      <div className="w-12 h-12 rounded-xl bg-white border border-[var(--line)] p-1.5 flex items-center justify-center shrink-0 shadow-xs overflow-hidden relative">
+                        <SmartImage
+                          src={product.logo}
+                          fallbackSrc="/finance-flow-logo.png"
                           alt={product.name}
                           className="w-full h-full object-contain"
-                          onError={(e) => {
-                            e.target.onerror = null;
-                            e.target.src = '/finance-flow-logo.png';
-                          }}
                         />
                       </div>
                       <div className="min-w-0 flex-1">

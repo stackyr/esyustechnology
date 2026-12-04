@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useData } from '../context/DataContext';
 import { Clock } from 'lucide-react';
+import SmartImage from './SmartImage';
 
 const FALLBACK_PRESETS = [
   {
@@ -244,8 +245,8 @@ export default function Services({ onSelectService, onEnquireService, onViewAllS
                               v2.4.0
                             </span>
                           </div>
-                          <div className="w-full flex items-center justify-center py-1 sm:py-2">
-                            <img
+                          <div className="w-full flex items-center justify-center py-1 sm:py-2 relative">
+                            <SmartImage
                               src={item.image}
                               alt="Finance Flow"
                               className="h-8 sm:h-11 md:h-13 w-auto max-w-[85%] object-contain transition-transform duration-300 group-hover:scale-105 filter drop-shadow-sm"
@@ -276,9 +277,10 @@ export default function Services({ onSelectService, onEnquireService, onViewAllS
                       </div>
                     ) : (
                       <>
-                        <img
+                        <SmartImage
                           src={item.image}
                           alt={item.tab}
+                          dark
                           className="w-full h-full object-cover brightness-75 group-hover:scale-105 transition-transform duration-700"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none" />

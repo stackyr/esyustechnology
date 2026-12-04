@@ -18,6 +18,7 @@ export function DataProvider({ children }) {
   const [isDatabaseConnected, setIsDatabaseConnected] = useState(false);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasFetchedLive, setHasFetchedLive] = useState(false);
   const [loadingStage, setLoadingStage] = useState('connecting'); // 'connecting' | 'socket' | 'fetching' | 'ready' | 'error'
   const [loadingStatusText, setLoadingStatusText] = useState('Loading experience...');
   const [connectionError, setConnectionError] = useState(null);
@@ -57,7 +58,15 @@ export function DataProvider({ children }) {
 
       // 1. High-Speed 1-Shot Bootstrap (Fetches all 5 collections in 1 network round-trip)
       try {
-        const bootstrapRes = await api.getBootstrap();
+        let bootstrapRes = await api.getBootstrap();
+        if (isInitial && bootstrapRes?.success && bootstrapRes?.data?.fallback) {
+          // Retry once briefly if serverless backend cold-started before Atlas finished connecting
+          await new Promise((r) => setTimeout(r, 900));
+          const retryRes = await api.getBootstrap().catch(() => null);
+          if (retryRes?.success && retryRes?.data) {
+            bootstrapRes = retryRes;
+          }
+        }
         if (bootstrapRes && bootstrapRes.success && bootstrapRes.data) {
           const d = bootstrapRes.data;
           freshBrand = d.brand || null;
@@ -120,6 +129,7 @@ export function DataProvider({ children }) {
       }
 
       // Mark connected and dismiss loading gate
+      setHasFetchedLive(true);
       setIsDatabaseConnected(true);
       setConnectionError(null);
       setLoadingStage('ready');
@@ -142,6 +152,7 @@ export function DataProvider({ children }) {
         faqs: FAQS,
         landingPage: LANDING_PAGE_SECTIONS
       });
+      setHasFetchedLive(true);
       setIsDatabaseConnected(true);
       setConnectionError(null);
       setLoadingStage('ready');
@@ -233,6 +244,7 @@ export function DataProvider({ children }) {
     isDatabaseConnected,
     isSocketConnected,
     isLoading,
+    hasFetchedLive,
     loadingStage,
     loadingStatusText,
     connectionError,

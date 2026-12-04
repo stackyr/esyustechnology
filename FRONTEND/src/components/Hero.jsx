@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useData } from '../context/DataContext';
+import SmartImage from './SmartImage';
 
 export default function Hero({ onExploreServices, onViewApplications, onDownloadClick, dataVersion = 0 }) {
   const { brand, landingPage } = useData();
@@ -158,14 +159,16 @@ export default function Hero({ onExploreServices, onViewApplications, onDownload
 
           <a className="crew" href="#team" title={`Leadership: ${founderName} & ${coFounderName} — West Bengal`}>
             <span className="crew__img">
-              <img
+              <SmartImage
                 src={founderAvatar}
+                fallbackSrc="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120"
                 alt={`${founderName} — Founder`}
               />
             </span>
             <span className="crew__img">
-              <img
+              <SmartImage
                 src={coFounderAvatar}
+                fallbackSrc="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200"
                 alt={`${coFounderName} — Co-Founder`}
               />
             </span>
@@ -183,8 +186,9 @@ export default function Hero({ onExploreServices, onViewApplications, onDownload
           {/* Column A */}
           <div className="collage__col col-a">
             <figure className="look look--xl tab-l overflow-hidden relative group" style={{ '--plate': 'var(--c1)' }}>
-              <img
-                src={hero.collageA1 || "https://images.unsplash.com/photo-1556740749-887f6717d7e4?auto=format&fit=crop&q=80&w=800"}
+              <SmartImage
+                src={hero.collageA1}
+                fallbackSrc="https://images.unsplash.com/photo-1556740749-887f6717d7e4?auto=format&fit=crop&q=80&w=800"
                 alt="Retail Billing Counter"
                 className="w-full h-full object-cover brightness-95 group-hover:scale-105 transition-transform duration-700"
               />
@@ -201,8 +205,9 @@ export default function Hero({ onExploreServices, onViewApplications, onDownload
             </figure>
 
             <figure className="look look--sm overflow-hidden relative group" style={{ '--plate': 'var(--c3)' }}>
-              <img
-                src={hero.collageA2 || "https://images.unsplash.com/photo-1556742111-a301076d9d18?auto=format&fit=crop&q=80&w=800"}
+              <SmartImage
+                src={hero.collageA2}
+                fallbackSrc="https://images.unsplash.com/photo-1556742111-a301076d9d18?auto=format&fit=crop&q=80&w=800"
                 alt="Thermal Receipt Printing"
                 className="w-full h-full object-cover brightness-90 group-hover:scale-105 transition-transform duration-700"
               />
@@ -222,8 +227,9 @@ export default function Hero({ onExploreServices, onViewApplications, onDownload
           {/* Column B */}
           <div className="collage__col col-b">
             <figure className="look look--xxl tab-l overflow-hidden relative group" style={{ '--plate': 'var(--c2)' }}>
-              <img
-                src={hero.collageB || "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&q=80&w=800"}
+              <SmartImage
+                src={hero.collageB}
+                fallbackSrc="https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&q=80&w=800"
                 alt="Supermarket Checkout Counter"
                 className="w-full h-full object-cover brightness-95 group-hover:scale-105 transition-transform duration-700"
               />
@@ -284,8 +290,9 @@ export default function Hero({ onExploreServices, onViewApplications, onDownload
           {/* Column D */}
           <div className="collage__col col-d">
             <figure className="look look--xxl tab-r overflow-hidden relative group" style={{ '--plate': 'var(--c4)' }}>
-              <img
-                src={hero.collageD || "https://images.unsplash.com/photo-1556742208-999815fca738?auto=format&fit=crop&q=80&w=800"}
+              <SmartImage
+                src={hero.collageD}
+                fallbackSrc="https://images.unsplash.com/photo-1556742208-999815fca738?auto=format&fit=crop&q=80&w=800"
                 alt="Finance Flow Desktop Billing Counter"
                 className="w-full h-full object-cover brightness-95 group-hover:scale-105 transition-transform duration-700"
               />
@@ -305,8 +312,9 @@ export default function Hero({ onExploreServices, onViewApplications, onDownload
           {/* Column E */}
           <div className="collage__col col-e">
             <figure className="look look--xl tab-r overflow-hidden relative group" style={{ '--plate': 'var(--c2)' }}>
-              <img
-                src={hero.collageE1 || "https://images.unsplash.com/photo-1580828343064-fde4fc206bc6?auto=format&fit=crop&q=80&w=800"}
+              <SmartImage
+                src={hero.collageE1}
+                fallbackSrc="https://images.unsplash.com/photo-1580828343064-fde4fc206bc6?auto=format&fit=crop&q=80&w=800"
                 alt="Android Mobile Billing"
                 className="w-full h-full object-cover brightness-95 group-hover:scale-105 transition-transform duration-700"
               />
@@ -323,8 +331,9 @@ export default function Hero({ onExploreServices, onViewApplications, onDownload
             </figure>
 
             <figure className="look look--sm overflow-hidden relative group" style={{ '--plate': 'var(--c5)' }}>
-              <img
-                src={hero.collageE2 || "https://images.unsplash.com/photo-1556742502-ec7c0e9f34b1?auto=format&fit=crop&q=80&w=800"}
+              <SmartImage
+                src={hero.collageE2}
+                fallbackSrc="https://images.unsplash.com/photo-1556742502-ec7c0e9f34b1?auto=format&fit=crop&q=80&w=800"
                 alt="Thermal Hardware Terminal"
                 className="w-full h-full object-cover brightness-90 group-hover:scale-105 transition-transform duration-700"
               />

@@ -317,6 +317,7 @@ app.get('/api/health', async (req, res) => {
 // ==========================================
 app.get('/api/bootstrap', async (req, res) => {
   try {
+    await ensureMongoConnection(10000);
     const [brand, landingPage, services, products, faqs] = await Promise.all([
       getBrandData(),
       getLandingPageData(),

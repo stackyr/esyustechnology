@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useData } from '../context/DataContext';
 import { Clock, Download, Search, X, ExternalLink } from 'lucide-react';
 import { resolveProductDownload } from '../utils/productUtils';
+import SmartImage from './SmartImage';
 
 export default function DownloadSection({ onDownloadApp, onOpenDownloadsPage, dataVersion = 0 }) {
   const [filter, setFilter] = useState('all'); // 'all' | 'windows' | 'android'
@@ -155,15 +156,12 @@ export default function DownloadSection({ onDownloadApp, onOpenDownloadsPage, da
                         />
                       </div>
                     ) : app.logo ? (
-                      <div className="w-8 h-8 rounded-xl bg-white border border-[var(--line)] p-1 flex items-center justify-center shadow-xs shrink-0 overflow-hidden">
-                        <img
+                      <div className="w-8 h-8 rounded-xl bg-white border border-[var(--line)] p-1 flex items-center justify-center shadow-xs shrink-0 overflow-hidden relative">
+                        <SmartImage
                           src={app.logo}
+                          fallbackSrc="/finance-flow-logo.png"
                           alt={app.name}
                           className="w-full h-full object-contain"
-                          onError={(e) => {
-                            e.target.onerror = null;
-                            e.target.src = '/finance-flow-logo.png';
-                          }}
                         />
                       </div>
                     ) : null}

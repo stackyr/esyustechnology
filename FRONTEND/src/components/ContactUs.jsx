@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useData } from '../context/DataContext';
 import api from '../utils/api';
 import liveSync from '../utils/liveSync';
+import SmartImage from './SmartImage';
 
 export default function ContactUs({ preselectedSubject, dataVersion = 0 }) {
   const { brand, services: liveServices, products: liveProducts, landingPage } = useData();
@@ -303,10 +304,12 @@ export default function ContactUs({ preselectedSubject, dataVersion = 0 }) {
 
         {/* Right Column: Code Art & Phone Screen Mockup */}
         <figure className="contact__photo tab-r" data-open>
-          <div className="art g-pine">
-            <img
-              src={contactSec.counterImage || "https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&q=80&w=900"}
+          <div className="art g-pine relative">
+            <SmartImage
+              src={contactSec.counterImage}
+              fallbackSrc="https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&q=80&w=900"
               alt={`${COMPANY_INFO.shortName} Engineering Setup`}
+              dark
               className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
             />
             <div className="phone">

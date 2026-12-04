@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useData } from '../context/DataContext';
 import { DEFAULT_WORKFLOW_STEPS } from '../data/companyData';
 import { Clock, Download } from 'lucide-react';
+import SmartImage from './SmartImage';
 
 export default function FeaturedProduct({ onDownloadFinanceFlow, onDownloadClick, dataVersion = 0 }) {
   const { products: liveProducts, brand, landingPage } = useData();
@@ -142,9 +143,11 @@ export default function FeaturedProduct({ onDownloadFinanceFlow, onDownloadClick
         {/* Right Convo / Live Interactive Terminal Preview */}
         <figure className="process__photo tab-r overflow-hidden relative">
           <div className="art g-night relative">
-            <img
-              src={fp.stationImage || "https://images.unsplash.com/photo-1556740749-887f6717d7e4?auto=format&fit=crop&q=80&w=900"}
+            <SmartImage
+              src={fp.stationImage}
+              fallbackSrc="https://images.unsplash.com/photo-1556740749-887f6717d7e4?auto=format&fit=crop&q=80&w=900"
               alt="Finance Flow Invoicing Station"
+              dark
               className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
             />
             <div className="convo" aria-label="Finance Flow live invoice preview">

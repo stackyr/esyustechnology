@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useData } from '../context/DataContext';
 import { Clock, Download } from 'lucide-react';
+import SmartImage from './SmartImage';
 
 export default function Products({ onSelectProduct, onDownloadProduct, onViewAllPackages, onDownloadClick, dataVersion = 0 }) {
   const [filter, setFilter] = useState('all'); // 'all' | 'desktop' | 'mobile'
@@ -137,15 +138,12 @@ export default function Products({ onSelectProduct, onDownloadProduct, onViewAll
 
                 {/* Hero Visual Logo Stage */}
                 <div className="w-full h-44 sm:h-48 rounded-2xl bg-white border border-[var(--line)] flex flex-col items-center justify-center p-5 relative mb-6 shadow-xs group-hover:shadow-md transition-shadow overflow-hidden">
-                  <div className="w-full h-full flex items-center justify-center">
-                    <img
+                  <div className="w-full h-full flex items-center justify-center relative">
+                    <SmartImage
                       src={item.logo}
+                      fallbackSrc="/finance-flow-logo.png"
                       alt={item.name}
                       className="max-h-24 sm:max-h-28 w-auto max-w-[85%] object-contain transition-transform duration-500 group-hover:scale-105 filter drop-shadow-xs"
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = '/finance-flow-logo.png';
-                      }}
                     />
                   </div>
                   <span className="absolute bottom-2.5 right-3 text-[10px] font-mono font-bold text-[var(--muted)]">

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useData } from '../context/DataContext';
+import SmartImage from './SmartImage';
 
 export default function AboutUs({ onContactClick, dataVersion = 0 }) {
   const { brand, landingPage } = useData();
@@ -60,11 +61,14 @@ export default function AboutUs({ onContactClick, dataVersion = 0 }) {
               </p>
             </blockquote>
             <figcaption className="voice__who flex items-center gap-3">
-              <img
-                src={about.founderPhoto || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120"}
-                alt={COMPANY_INFO.founder}
-                className="w-10 h-10 rounded-full object-cover border-2 border-[var(--c1)] shrink-0"
-              />
+              <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-[var(--c1)] shrink-0">
+                <SmartImage
+                  src={about.founderPhoto || landingPage?.team?.members?.[0]?.avatar}
+                  fallbackSrc="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120"
+                  alt={COMPANY_INFO.founder}
+                  className="w-full h-full object-cover"
+                />
+              </div>
               <div>
                 <span className="sign font-bold block">{COMPANY_INFO.founder}</span>
                 <span className="text-xs text-stone-500 block">— Founder & CEO, {COMPANY_INFO.name}</span>
@@ -119,9 +123,11 @@ export default function AboutUs({ onContactClick, dataVersion = 0 }) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch mt-10">
             {/* Left Corporate Highlight with Subtle Office Background */}
             <div className="lg:col-span-5 rounded-[var(--r)] p-5 sm:p-8 bg-[var(--dark)] text-[var(--bg)] flex flex-col justify-between shadow-2xl relative overflow-hidden group">
-              <img
-                src={about.officePhoto || "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=900"}
+              <SmartImage
+                src={about.officePhoto}
+                fallbackSrc="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=900"
                 alt={`${COMPANY_INFO.name} Team Office`}
+                dark
                 className="absolute inset-0 w-full h-full object-cover opacity-15 group-hover:scale-105 transition-transform duration-700 pointer-events-none"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[var(--dark)] via-[var(--dark)]/90 to-[var(--dark)]/70 pointer-events-none" />

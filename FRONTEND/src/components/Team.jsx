@@ -1,6 +1,7 @@
 import React from 'react';
 import { TEAM_MEMBERS } from '../data/companyData';
 import { useData } from '../context/DataContext';
+import SmartImage from './SmartImage';
 
 export default function Team({ onContactClick, dataVersion = 0 }) {
   const { brand, landingPage } = useData();
@@ -40,20 +41,20 @@ export default function Team({ onContactClick, dataVersion = 0 }) {
           const tone = tones[idx % tones.length];
           const art = arts[idx % arts.length];
           const displayName = member.name || (idx === 0 ? COMPANY_INFO.founder : idx === 1 ? COMPANY_INFO.coFounder : 'Engineer');
-          const avatarSrc = member.avatar || (
+          const fallbackAvatar =
             idx === 0
               ? (landingPage?.hero?.founderPhoto || landingPage?.about?.founderPhoto || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80")
               : idx === 1
               ? (landingPage?.hero?.coFounderPhoto || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80")
-              : "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=600&q=80"
-          );
+              : "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=600&q=80";
 
           return (
             <li key={idx} className={`person ${tone}`}>
               <figure className="person__photo tab-l">
                 <div className={`art ${art}`} role="img" aria-label={`Portrait of ${displayName}`}>
-                  <img
-                    src={avatarSrc}
+                  <SmartImage
+                    src={member.avatar}
+                    fallbackSrc={fallbackAvatar}
                     alt={displayName}
                     className="full object-cover"
                     onError={(e) => {

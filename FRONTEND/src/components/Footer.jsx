@@ -3,6 +3,7 @@ import { useData } from '../context/DataContext';
 import { LANDING_PAGE_SECTIONS } from '../data/companyData';
 import api from '../utils/api';
 import liveSync from '../utils/liveSync';
+import SmartImage from './SmartImage';
 
 export default function Footer({ onOpenPrivacy, onOpenTerms, onSelectService, onSelectProduct, onOpenAdmin, onOpenDownloadsPage, dataVersion = 0 , onOpenServicesPage}) {
   const [subscribed, setSubscribed] = useState(false);
@@ -108,10 +109,12 @@ export default function Footer({ onOpenPrivacy, onOpenTerms, onSelectService, on
           
           {/* Brand & Editorial Mission */}
           <div className="foot__brand">
-            <a className="logo flex items-center gap-3" href="#home" title={COMPANY_INFO.name || 'Esyus Technology'}>
-              <img
+            <a className="logo flex items-center gap-3 relative min-w-[140px] min-h-[40px]" href="#home" title={COMPANY_INFO.name || 'Esyus Technology'}>
+              <SmartImage
                 src={footer.logoUrl || '/logo-horizontal-white.png'}
+                fallbackSrc="/logo-horizontal-white.png"
                 alt={COMPANY_INFO.name}
+                dark
                 className="h-10 sm:h-11 w-auto object-contain"
               />
             </a>

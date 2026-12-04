@@ -957,6 +957,39 @@ em.s {
   color: var(--muted);
 }
 
+/* SmartImage Shimmer Loading Effect */
+@keyframes smartShimmerSlide {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.smart-shimmer {
+  background: linear-gradient(
+    110deg,
+    color-mix(in oklab, var(--ink) 7%, var(--bg)) 20%,
+    color-mix(in oklab, var(--bg) 92%, #ffffff 8%) 45%,
+    color-mix(in oklab, var(--c1) 10%, var(--bg)) 55%,
+    color-mix(in oklab, var(--ink) 7%, var(--bg)) 80%
+  );
+  background-size: 220% 100%;
+  animation: smartShimmerSlide 1.5s ease-in-out infinite;
+}
+
+.smart-shimmer--dark {
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.06) 20%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.06) 80%
+  );
+  background-size: 220% 100%;
+  animation: smartShimmerSlide 1.5s ease-in-out infinite;
+}
+
 .hdr__tools {
   display: flex;
   align-items: center;
