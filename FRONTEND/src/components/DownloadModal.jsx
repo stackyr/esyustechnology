@@ -1,6 +1,6 @@
 import React from 'react';
 import { X, Clock, ShieldCheck, Mail, Download, Smartphone, Monitor } from 'lucide-react';
-import { resolveProductDownload } from '../utils/productUtils';
+import { resolveProductDownload, safeExternalUrl } from '../utils/productUtils';
 
 export default function DownloadModal({ product, onClose, onEnquire }) {
   if (!product) return null;
@@ -92,10 +92,10 @@ export default function DownloadModal({ product, onClose, onEnquire }) {
 
           {/* Release Download CTA */}
           <div className="space-y-2 pt-1">
-            {!product.isComingSoon && Boolean(product.downloadUrl) ? (
+            {!product.isComingSoon && Boolean(safeExternalUrl(product.downloadUrl)) ? (
               <>
                 <a
-                  href={product.downloadUrl}
+                  href={safeExternalUrl(product.downloadUrl)}
                   download={filename}
                   target="_blank"
                   rel="noopener noreferrer"

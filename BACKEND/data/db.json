@@ -619,7 +619,7 @@
   "inquiries": [],
   "admin": {
     "username": "AdminPannel",
-    "password": "admin@1234",
+    "password": "scrypt$a985c6ee864eeea031eb9e659538abaa$b689940f83e8a9706e898e6f3ec56f7794899309c489256dbc2fb8f42eb425f01b9cd3bb2b37e797aa068c3e9d6131cddf4bcb83fcc536ab0ea31895b5db9c7b",
     "role": "Super Administrator",
     "name": "Sayantan Ghosh",
     "email": "admin@esyustechnology.com"

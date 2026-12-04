@@ -32,6 +32,7 @@ import AdminPanel from './admin/AdminPanel';
 import AdminLogin from './admin/AdminLogin';
 import { useData } from './context/DataContext';
 import { initHearthlyAnimations, lenisScrollTo } from './utils/hearthlyAnimations';
+import api from './utils/api';
 
 export default function App() {
   const {
@@ -72,9 +73,37 @@ export default function App() {
     const hash = typeof window !== 'undefined' ? window.location.hash.toLowerCase() : '';
     return hash === '#terms-and-conditions' || hash === '#terms' || hash === '#terms-of-use';
   });
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
-    return typeof window !== 'undefined' && !!localStorage.getItem('esyus_admin_token');
-  });
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+
+  // Verify stored admin session token with backend server on load & when opening admin
+  useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('esyus_admin_token') : null;
+    if (!token) {
+      setIsAdminAuthenticated(false);
+      return;
+    }
+    let cancelled = false;
+    api.verifyAdmin(token)
+      .then((res) => {
+        if (cancelled) return;
+        if (res && res.valid) {
+          setIsAdminAuthenticated(true);
+        } else {
+          localStorage.removeItem('esyus_admin_token');
+          localStorage.removeItem('esyus_admin_user');
+          setIsAdminAuthenticated(false);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err && err.status === 401) {
+          localStorage.removeItem('esyus_admin_token');
+          localStorage.removeItem('esyus_admin_user');
+          setIsAdminAuthenticated(false);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [isAdmin]);
 
   // Modal states
   const [selectedProduct, setSelectedProduct] = useState(null);

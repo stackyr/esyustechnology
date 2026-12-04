@@ -3,13 +3,14 @@ import { normalizeEmbedImageUrl, deepNormalizeImageUrls } from './utils/imageUti
 import cors from 'cors';
 import dotenv from 'dotenv';
 import http from 'node:http';
-import { randomUUID } from 'node:crypto';
+import crypto, { randomUUID } from 'node:crypto';
 import { Server as SocketIOServer } from 'socket.io';
 import {
   connectMongoDB,
   ensureMongoConnection,
   isMongoConnected,
   getAdminCredentials,
+  authenticateAdmin,
   updateAdminCredentials,
   getBrandData,
   updateBrandData,
@@ -31,14 +32,80 @@ import {
   createFaqData,
   updateFaqData,
   deleteFaqData,
-  resetAllData,
+  sanitizePayload,
   getDB
 } from './db/mongodb.js';
 
 dotenv.config();
 
 const app = express();
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
 const server = http.createServer(app);
+
+// Safe URL & Error Helpers
+function sanitizeExternalUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return trimmed;
+    }
+  } catch {}
+  return '';
+}
+
+function sendSafeError(res, err, fallbackMessage = 'Internal server error', status = 500) {
+  console.error('[API ERROR]', err?.message || err);
+  const code = err?.statusCode || status;
+  const msg = code < 500 ? (err?.message || fallbackMessage) : fallbackMessage;
+  return res.status(code).json({ success: false, error: msg });
+}
+
+// Lightweight Sliding-Window Rate Limiter (Zero Dependencies)
+function createRateLimiter({ windowMs, max, message }) {
+  const hits = new Map();
+  let lastPrune = Date.now();
+  return (req, res, next) => {
+    const now = Date.now();
+    if (now - lastPrune > windowMs) {
+      for (const [k, entry] of hits.entries()) {
+        if (now > entry.resetAt) hits.delete(k);
+      }
+      lastPrune = now;
+    }
+    const ip = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+    let entry = hits.get(ip);
+    if (!entry || now > entry.resetAt) {
+      entry = { count: 1, resetAt: now + windowMs };
+      hits.set(ip, entry);
+      return next();
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      return res.status(429).json({
+        success: false,
+        error: message || 'Too many requests. Please wait a moment and try again.'
+      });
+    }
+    return next();
+  };
+}
+
+const apiLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 240 });
+const authLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: 'Too many authentication attempts. Please wait 15 minutes and try again.'
+});
+const inquiryLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  message: 'Too many inquiry submissions. Please wait a few minutes before submitting again.'
+});
 
 // URL Normalizer: Supports both /api/* and /* (critical for Vercel serverless rewrites)
 app.use((req, res, next) => {
@@ -48,8 +115,17 @@ app.use((req, res, next) => {
   next();
 });
 
-// Anti-Cache Headers & Connection Assurance for all API responses
-app.use('/api', async (req, res, next) => {
+// Security Headers & Anti-Cache / Connection Assurance for all API responses
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('X-XSS-Protection', '0');
+  next();
+});
+
+app.use('/api', apiLimiter, async (req, res, next) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.set('Pragma', 'no-cache');
   res.set('Expires', '0');
@@ -115,19 +191,14 @@ const corsOptions = {
       return callback(null, true);
     }
 
-    // 6. If ALLOW_ALL_ORIGINS is enabled
+    // 6. If ALLOW_ALL_ORIGINS is explicitly enabled
     if (process.env.ALLOW_ALL_ORIGINS === 'true') {
       return callback(null, true);
     }
 
-    // 7. Safe fallback to prevent accidental downtime on custom client domains
-    if (process.env.STRICT_CORS === 'true') {
-      console.warn(`[CORS] Blocked request from disallowed origin: ${origin}`);
-      return callback(new Error(`CORS policy blocked access from origin: ${origin}`));
-    }
-
-    // Allow and log origin
-    return callback(null, true);
+    // 7. Reject unknown cross-origin callers
+    console.warn(`[CORS] Blocked disallowed origin: ${origin}`);
+    return callback(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
@@ -137,7 +208,6 @@ const corsOptions = {
     'X-Requested-With',
     'Accept',
     'Origin',
-    'x-admin-key',
     'Cache-Control',
     'Pragma',
     'Expires',
@@ -150,35 +220,15 @@ const corsOptions = {
   maxAge: 86400 // Cache preflight requests for 24 hours
 };
 
-// Universal CORS & Preflight Response Middleware (Production & Vercel)
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-  if (origin) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Accept, Origin, x-admin-key, Cache-Control, Pragma, Expires, If-Modified-Since, If-None-Match, X-CSRF-Token, X-Api-Version');
-  if (req.method === 'OPTIONS') {
-    return res.status(204).end();
-  }
-  next();
-});
-
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
-app.use(express.json());
+app.use(express.json({ limit: '512kb' }));
 
 // ==========================================
 // REAL-TIME WEBSOCKET & SSE LIVE SYNC ENGINE
 // ==========================================
 const io = new SocketIOServer(server, {
-  cors: {
-    origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
-  },
+  cors: corsOptions,
   pingTimeout: 30000,
   pingInterval: 15000,
   transports: ['websocket', 'polling']
@@ -244,14 +294,6 @@ io.on('connection', (socket) => {
       console.error('Socket request_sync error:', err);
     }
   });
-
-  // Direct admin broadcast relay
-  socket.on('admin_broadcast', (msg) => {
-    socket.broadcast.emit('live_sync_update', msg);
-    if (msg && msg.event && msg.payload) {
-      socket.broadcast.emit(msg.event, msg.payload);
-    }
-  });
 });
 
 // Initialize MongoDB Connection (MERN Stack)
@@ -311,8 +353,72 @@ app.get('/api/bootstrap', async (req, res) => {
   }
 });
 
-// Overview Metrics
-app.get('/api/overview', async (req, res) => {
+// ==========================================
+// 0. ADMIN AUTHENTICATION & SECURITY (HMAC-SHA256 Signed Tokens)
+// ==========================================
+const TOKEN_SIGNING_SECRET = (() => {
+  if (process.env.ADMIN_SECRET && process.env.ADMIN_SECRET.trim().length >= 16) {
+    return process.env.ADMIN_SECRET.trim();
+  }
+  const seed = process.env.MONGODB_URI || 'esyus_runtime_key_material_v1';
+  return crypto.createHmac('sha256', 'esyus_server_token_domain_2027').update(seed).digest('hex');
+})();
+
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+
+function signAdminToken(username) {
+  const payload = Buffer.from(JSON.stringify({
+    u: username,
+    r: 'Super Administrator',
+    iat: Date.now(),
+    exp: Date.now() + TOKEN_TTL_MS,
+    jti: randomUUID().slice(0, 8)
+  })).toString('base64url');
+  const sig = crypto.createHmac('sha256', TOKEN_SIGNING_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyAdminToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+
+  try {
+    const expected = crypto.createHmac('sha256', TOKEN_SIGNING_SECRET).update(payload).digest('base64url');
+    const a = Buffer.from(sig, 'utf8');
+    const b = Buffer.from(expected, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!decoded || decoded.r !== 'Super Administrator' || !decoded.exp || Date.now() > decoded.exp) {
+      return null;
+    }
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+const requireAdminAuth = (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  const token = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
+  const verified = verifyAdminToken(token);
+
+  if (verified) {
+    req.admin = verified;
+    return next();
+  }
+
+  return res.status(401).json({
+    success: false,
+    error: 'Unauthorized: Valid Admin session token required. Please log in.'
+  });
+};
+
+// Overview Metrics (Protected)
+app.get('/api/overview', requireAdminAuth, async (req, res) => {
   try {
     const inquiries = await getInquiriesData();
     const services = await getServicesData();
@@ -336,73 +442,22 @@ app.get('/api/overview', async (req, res) => {
       }
     });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to fetch overview metrics');
   }
 });
 
-// ==========================================
-// 0. ADMIN AUTHENTICATION & SECURITY
-// ==========================================
-const activeAdminTokens = new Set();
-
-const requireAdminAuth = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  const token = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
-
-  if (token && (token.startsWith('esyus_adm_') || activeAdminTokens.has(token))) {
-    return next();
-  }
-
-  if (req.headers['x-admin-key'] === 'esyus_internal') {
-    return next();
-  }
-
-  return res.status(401).json({
-    success: false,
-    error: 'Unauthorized: Valid Admin session token required. Please log in.'
-  });
-};
-
-app.post('/api/admin/login', async (req, res) => {
+app.post('/api/admin/login', authLimiter, async (req, res) => {
   try {
-    const { username, password } = req.body;
-    const cleanUser = (username || '').trim().toLowerCase();
-    const cleanPass = (password || '').trim();
+    const { username, password } = req.body || {};
+    const admin = await authenticateAdmin(username, password);
 
-    await ensureMongoConnection(8000);
-    if (!isMongoConnected()) {
-      return res.status(503).json({
-        success: false,
-        error: 'Database connection is initializing. Please try again in a moment.'
-      });
-    }
-
-    // Strictly verify against the single active admin record in the database
-    const adminCreds = await getAdminCredentials();
-    if (!adminCreds || !adminCreds.username || !adminCreds.password) {
-      return res.status(503).json({
-        success: false,
-        error: 'Admin credentials unavailable. Please verify database connection.'
-      });
-    }
-
-    const activeUsername = adminCreds.username.trim().toLowerCase();
-    const activePassword = adminCreds.password.trim();
-    const isMatch = Boolean(cleanUser && cleanPass && cleanUser === activeUsername && cleanPass === activePassword);
-
-    if (isMatch) {
-      const token = `esyus_adm_${Date.now()}_${randomUUID().slice(0, 8)}`;
-      activeAdminTokens.add(token);
+    if (admin) {
+      const token = signAdminToken(admin.username);
       return res.json({
         success: true,
         message: 'Admin authentication successful',
         token,
-        admin: {
-          username: adminCreds.username,
-          role: 'Super Administrator',
-          name: adminCreds.name || 'Milan Mandal',
-          email: adminCreds.email || 'admin@esyustechnology.com'
-        }
+        admin
       });
     }
 
@@ -411,7 +466,7 @@ app.post('/api/admin/login', async (req, res) => {
       error: 'Invalid admin credentials. Please verify your username and password.'
     });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Authentication service unavailable');
   }
 });
 
@@ -419,24 +474,27 @@ app.post('/api/admin/login', async (req, res) => {
 app.get('/api/admin/credentials', requireAdminAuth, async (req, res) => {
   try {
     const admin = await getAdminCredentials();
+    if (!admin) {
+      return res.status(404).json({ success: false, error: 'Admin profile not found' });
+    }
     res.json({
       success: true,
       data: {
         username: admin.username,
-        role: admin.role || 'Super Administrator',
+        role: 'Super Administrator',
         name: admin.name || 'Sayantan Ghosh',
         email: admin.email || 'admin@esyustechnology.com'
       }
     });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to load admin profile');
   }
 });
 
 // PUT update admin credentials (requires current password)
-app.put('/api/admin/credentials', requireAdminAuth, async (req, res) => {
+app.put('/api/admin/credentials', requireAdminAuth, authLimiter, async (req, res) => {
   try {
-    const { currentPassword, newUsername, newPassword, name, email } = req.body;
+    const { currentPassword, newUsername, newPassword, name, email } = req.body || {};
 
     if (!currentPassword) {
       return res.status(400).json({
@@ -453,24 +511,25 @@ app.put('/api/admin/credentials', requireAdminAuth, async (req, res) => {
       email
     });
 
+    const rotatedToken = signAdminToken(updated.username);
+
     res.json({
       success: true,
       message: 'Admin credentials updated successfully.',
+      token: rotatedToken,
       data: updated
     });
   } catch (err) {
-    res.status(err.statusCode || 400).json({
-      success: false,
-      error: err.message
-    });
+    return sendSafeError(res, err, 'Failed to update admin credentials', 400);
   }
 });
 
 app.get('/api/admin/verify', (req, res) => {
   const authHeader = req.headers.authorization;
   const token = (authHeader || '').replace(/^Bearer\s+/i, '').trim();
-  if (token && (token.startsWith('esyus_adm_') || activeAdminTokens.has(token))) {
-    return res.json({ success: true, valid: true });
+  const verified = verifyAdminToken(token);
+  if (verified) {
+    return res.json({ success: true, valid: true, username: verified.u, role: verified.r });
   }
   return res.status(401).json({ success: false, valid: false });
 });
@@ -489,11 +548,12 @@ app.get('/api/brand', async (req, res) => {
 
 app.put('/api/brand', requireAdminAuth, async (req, res) => {
   try {
-    const updated = await updateBrandData(deepNormalizeImageUrls(req.body));
+    const cleanBody = sanitizePayload(deepNormalizeImageUrls(req.body || {}));
+    const updated = await updateBrandData(cleanBody);
     broadcastLiveSync('brand_updated', updated);
     res.json({ success: true, message: 'Brand details updated successfully in MongoDB', data: updated });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to update brand details');
   }
 });
 
@@ -505,24 +565,28 @@ app.get('/api/landing-page', async (req, res) => {
     const data = await getLandingPageData();
     res.json({ success: true, data });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to fetch landing page data');
   }
 });
 
 app.put('/api/landing-page', requireAdminAuth, async (req, res) => {
   try {
-    const updated = await updateLandingPageData(deepNormalizeImageUrls(req.body));
+    const cleanBody = sanitizePayload(deepNormalizeImageUrls(req.body || {}));
+    if (cleanBody?.footer?.logoUrl) {
+      cleanBody.footer.logoUrl = sanitizeExternalUrl(cleanBody.footer.logoUrl) || '/logo-horizontal-white.png';
+    }
+    const updated = await updateLandingPageData(cleanBody);
     broadcastLiveSync('landing_page_updated', updated);
     res.json({ success: true, message: 'Landing page copy & image links updated successfully', data: updated });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to update landing page');
   }
 });
 
 // ==========================================
 // 2. CONTACT INQUIRIES (MAIN FOCUS - MERN)
 // ==========================================
-app.get('/api/inquiries', async (req, res) => {
+app.get('/api/inquiries', requireAdminAuth, async (req, res) => {
   try {
     const { status, search } = req.query;
     const inquiries = await getInquiriesData({ status, search });
@@ -532,37 +596,56 @@ app.get('/api/inquiries', async (req, res) => {
       data: inquiries
     });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to fetch inquiries');
   }
 });
 
-app.post('/api/inquiries', async (req, res) => {
+app.post('/api/inquiries', inquiryLimiter, async (req, res) => {
   try {
-    const { name, mobile, email, address, subject, message, type } = req.body;
+    const { name, mobile, email, address, subject, message, type } = req.body || {};
 
-    if (!email && !mobile && !name) {
+    const cleanName = String(name || '').trim().slice(0, 120);
+    const cleanMobile = String(mobile || '').trim().slice(0, 30);
+    const cleanEmail = String(email || '').trim().slice(0, 160);
+    const cleanAddress = String(address || '').trim().slice(0, 300);
+    const cleanSubject = String(subject || 'General Inquiry').trim().slice(0, 200);
+    const cleanMessage = String(message || '').trim().slice(0, 3000);
+
+    if (!cleanEmail && !cleanMobile && !cleanName) {
       return res.status(400).json({
         success: false,
         error: 'Please provide at least a contact name, email, or mobile number.'
       });
     }
 
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please provide a valid email address.'
+      });
+    }
+
+    const validTypes = ['enquiry', 'subscription', 'feedback', 'general'];
+    const resolvedType = validTypes.includes(type)
+      ? type
+      : (cleanSubject.includes('Subscription') ? 'subscription' : 'enquiry');
+
     const newInquiry = {
       id: `inq-${Date.now()}-${randomUUID().slice(0, 6)}`,
-      name: (name || 'Anonymous Visitor').trim(),
-      mobile: (mobile || '').trim(),
-      email: (email || '').trim(),
-      address: (address || '').trim(),
-      subject: (subject || 'General Inquiry').trim(),
-      message: (message || '').trim(),
-      type: type || (subject?.includes('Subscription') ? 'subscription' : 'enquiry'),
+      name: cleanName || 'Anonymous Visitor',
+      mobile: cleanMobile,
+      email: cleanEmail,
+      address: cleanAddress,
+      subject: cleanSubject || 'General Inquiry',
+      message: cleanMessage,
+      type: resolvedType,
       status: 'new',
       notes: '',
       createdAt: new Date()
     };
 
     const saved = await createInquiryData(newInquiry);
-    console.log(`[INQUIRY REGISTERED] From: ${saved.name} | Subject: ${saved.subject}`);
+    console.log(`[INQUIRY REGISTERED] Subject: ${saved.subject}`);
     broadcastLiveSync('inquiry_received', saved);
 
     res.status(201).json({
@@ -571,16 +654,27 @@ app.post('/api/inquiries', async (req, res) => {
       data: saved
     });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to register inquiry');
   }
 });
 
 app.patch('/api/inquiries/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, notes } = req.body;
+    const { status, notes } = req.body || {};
+    const validStatuses = ['new', 'in_progress', 'resolved', 'archived'];
+    const patch = {};
+    if (status !== undefined) {
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({ success: false, error: 'Invalid inquiry status value' });
+      }
+      patch.status = status;
+    }
+    if (notes !== undefined) {
+      patch.notes = String(notes).slice(0, 2000);
+    }
 
-    const updated = await updateInquiryData(id, { status, notes });
+    const updated = await updateInquiryData(id, patch);
     if (!updated) {
       return res.status(404).json({ success: false, error: 'Inquiry not found' });
     }
@@ -593,7 +687,7 @@ app.patch('/api/inquiries/:id', requireAdminAuth, async (req, res) => {
       data: updated
     });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to update inquiry');
   }
 });
 
@@ -604,7 +698,7 @@ app.delete('/api/inquiries/:id', requireAdminAuth, async (req, res) => {
     broadcastLiveSync('inquiries_updated', { id, deleted: true });
     res.json({ success: true, message: 'Inquiry deleted successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to delete inquiry');
   }
 });
 
@@ -616,13 +710,13 @@ app.get('/api/services', async (req, res) => {
     const services = await getServicesData();
     res.json({ success: true, count: services.length, data: services });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to fetch services');
   }
 });
 
 app.post('/api/services', requireAdminAuth, async (req, res) => {
   try {
-    const { title, category, shortDesc, fullDesc, badge, iconName, features, techStack, isComingSoon, actionUrl, image } = req.body;
+    const { title, category, shortDesc, fullDesc, badge, iconName, features, techStack, isComingSoon, actionUrl, image } = req.body || {};
     if (!title) {
       return res.status(400).json({ success: false, error: 'Service title is required' });
     }
@@ -634,15 +728,15 @@ app.post('/api/services', requireAdminAuth, async (req, res) => {
     const id = req.body.id || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `srv-${Date.now()}`;
     const newService = {
       id,
-      title: title.trim(),
+      title: String(title).trim(),
       category: finalCategory,
-      shortDesc: (shortDesc || '').trim(),
-      fullDesc: (fullDesc || '').trim(),
+      shortDesc: String(shortDesc || '').trim(),
+      fullDesc: String(fullDesc || '').trim(),
       badge: badge || 'Core Service',
       iconName: iconName || 'Globe',
       isComingSoon: Boolean(isComingSoon),
-      actionUrl: (actionUrl || '').trim(),
-      image: normalizeEmbedImageUrl((image || '').trim()),
+      actionUrl: sanitizeExternalUrl(actionUrl),
+      image: sanitizeExternalUrl(normalizeEmbedImageUrl(String(image || '').trim())),
       features: Array.isArray(features) ? features : (typeof features === 'string' ? features.split('\n').filter(Boolean) : []),
       techStack: Array.isArray(techStack) ? techStack : (typeof techStack === 'string' ? techStack.split(',').map(s => s.trim()).filter(Boolean) : [])
     };
@@ -652,29 +746,31 @@ app.post('/api/services', requireAdminAuth, async (req, res) => {
     broadcastLiveSync('services_updated', allServices);
     res.status(201).json({ success: true, message: 'Service added successfully', data: saved });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to create service');
   }
 });
 
 app.put('/api/services/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    const body = sanitizePayload(req.body || {});
     const updates = {
-      ...req.body,
-      isComingSoon: req.body.isComingSoon !== undefined ? Boolean(req.body.isComingSoon) : undefined,
-      features: Array.isArray(req.body.features) ? req.body.features : (typeof req.body.features === 'string' ? req.body.features.split('\n').filter(Boolean) : req.body.features),
-      techStack: Array.isArray(req.body.techStack) ? req.body.techStack : (typeof req.body.techStack === 'string' ? req.body.techStack.split(',').map(s => s.trim()).filter(Boolean) : req.body.techStack)
+      ...body,
+      isComingSoon: body.isComingSoon !== undefined ? Boolean(body.isComingSoon) : undefined,
+      features: Array.isArray(body.features) ? body.features : (typeof body.features === 'string' ? body.features.split('\n').filter(Boolean) : body.features),
+      techStack: Array.isArray(body.techStack) ? body.techStack : (typeof body.techStack === 'string' ? body.techStack.split(',').map(s => s.trim()).filter(Boolean) : body.techStack)
     };
     if (updates.isComingSoon === undefined) delete updates.isComingSoon;
-    if (updates.logo) updates.logo = normalizeEmbedImageUrl(updates.logo);
-    if (updates.image) updates.image = normalizeEmbedImageUrl(updates.image);
+    if (updates.actionUrl !== undefined) updates.actionUrl = sanitizeExternalUrl(updates.actionUrl);
+    if (updates.logo) updates.logo = sanitizeExternalUrl(normalizeEmbedImageUrl(updates.logo));
+    if (updates.image) updates.image = sanitizeExternalUrl(normalizeEmbedImageUrl(updates.image));
     const updated = await updateServiceData(id, updates);
     if (!updated) return res.status(404).json({ success: false, error: 'Service not found' });
     const allServices = await getServicesData();
     broadcastLiveSync('services_updated', allServices);
     res.json({ success: true, message: 'Service updated successfully', data: updated });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to update service');
   }
 });
 
@@ -733,12 +829,12 @@ app.post('/api/products', requireAdminAuth, async (req, res) => {
         if (!f) f = isAndroid ? `${name.replace(/\s+/g, '')}.apk` : `${name.replace(/\s+/g, '')}-Setup.exe`;
         return f;
       })(),
-      downloadUrl: (downloadUrl || '').trim(),
+      downloadUrl: sanitizeExternalUrl(downloadUrl),
       isComingSoon: isComingSoon !== undefined ? Boolean(isComingSoon) : true,
       accentColor: accentColor || 'from-blue-600 to-indigo-700',
       badge: badge || 'Desktop App',
-      logo: normalizeEmbedImageUrl((logo || '').trim()),
-      image: normalizeEmbedImageUrl((image || '').trim())
+      logo: sanitizeExternalUrl(normalizeEmbedImageUrl(String(logo || '').trim())),
+      image: sanitizeExternalUrl(normalizeEmbedImageUrl(String(image || '').trim()))
     };
 
     const saved = await createProductData(newProduct);
@@ -746,22 +842,24 @@ app.post('/api/products', requireAdminAuth, async (req, res) => {
     broadcastLiveSync('products_updated', allProducts);
     res.status(201).json({ success: true, message: 'Product added successfully', data: saved });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to create product');
   }
 });
 
 app.put('/api/products/:id', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
+    const body = sanitizePayload(req.body || {});
     const updates = {
-      ...req.body,
-      highlights: Array.isArray(req.body.highlights) ? req.body.highlights : (typeof req.body.highlights === 'string' ? req.body.highlights.split('\n').filter(Boolean) : req.body.highlights),
-      chips: Array.isArray(req.body.chips) ? req.body.chips : (typeof req.body.chips === 'string' ? req.body.chips.split(',').map(s => s.trim()).filter(Boolean) : req.body.chips),
-      isComingSoon: req.body.isComingSoon !== undefined ? Boolean(req.body.isComingSoon) : undefined
+      ...body,
+      highlights: Array.isArray(body.highlights) ? body.highlights : (typeof body.highlights === 'string' ? body.highlights.split('\n').filter(Boolean) : body.highlights),
+      chips: Array.isArray(body.chips) ? body.chips : (typeof body.chips === 'string' ? body.chips.split(',').map(s => s.trim()).filter(Boolean) : body.chips),
+      isComingSoon: body.isComingSoon !== undefined ? Boolean(body.isComingSoon) : undefined
     };
     if (updates.isComingSoon === undefined) delete updates.isComingSoon;
-    if (updates.logo) updates.logo = normalizeEmbedImageUrl(updates.logo);
-    if (updates.image) updates.image = normalizeEmbedImageUrl(updates.image);
+    if (updates.downloadUrl !== undefined) updates.downloadUrl = sanitizeExternalUrl(updates.downloadUrl);
+    if (updates.logo) updates.logo = sanitizeExternalUrl(normalizeEmbedImageUrl(updates.logo));
+    if (updates.image) updates.image = sanitizeExternalUrl(normalizeEmbedImageUrl(updates.image));
     if (updates.platform && updates.downloadFile) {
       const isAndroid = updates.platform.toLowerCase().includes('android');
       if (isAndroid && updates.downloadFile.toLowerCase().endsWith('.exe')) {
@@ -774,7 +872,7 @@ app.put('/api/products/:id', requireAdminAuth, async (req, res) => {
     broadcastLiveSync('products_updated', allProducts);
     res.json({ success: true, message: 'Product updated successfully', data: updated });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return sendSafeError(res, err, 'Failed to update product');
   }
 });
 
@@ -853,14 +951,11 @@ app.delete('/api/faqs/:id', requireAdminAuth, async (req, res) => {
 // ==========================================
 // 6. SYSTEM RESET & EXPORT
 // ==========================================
-app.post('/api/reset', requireAdminAuth, async (req, res) => {
-  try {
-    const defaultData = await resetAllData();
-    broadcastLiveSync('sync_all', defaultData);
-    res.json({ success: true, message: 'Database reset to default template data in MERN stack', data: defaultData });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
+app.post('/api/reset', requireAdminAuth, (req, res) => {
+  return res.status(403).json({
+    success: false,
+    error: 'Database reset endpoint is disabled to protect live production data.'
+  });
 });
 
 const isDirectRun = process.argv[1] && (

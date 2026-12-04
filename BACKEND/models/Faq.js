@@ -11,5 +11,7 @@ const FaqSchema = new mongoose.Schema({
   toObject: { virtuals: true }
 });
 
+FaqSchema.index({ order: 1, createdAt: 1 });
+
 export const Faq = mongoose.models.Faq || mongoose.model('Faq', FaqSchema);
 export default Faq;

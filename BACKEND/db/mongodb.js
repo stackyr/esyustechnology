@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -233,6 +234,62 @@ async function seedMongoDefaults() {
 // Unified Store API (Mongoose with fallback)
 // ==============================================
 
+// ==============================================
+// Security Helpers: Scrypt Hashing & Sanitization
+// ==============================================
+function hashPassword(plain) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(plain, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+function timingSafeEqualStr(a, b) {
+  const bufA = Buffer.from(String(a), 'utf8');
+  const bufB = Buffer.from(String(b), 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+export function verifyPassword(plain, stored) {
+  if (!plain || !stored || typeof plain !== 'string' || typeof stored !== 'string') return false;
+  if (stored.startsWith('scrypt$')) {
+    const parts = stored.split('$');
+    if (parts.length !== 3) return false;
+    const [, salt, hexHash] = parts;
+    if (!salt || !hexHash) return false;
+    try {
+      const derived = crypto.scryptSync(plain, salt, 64);
+      const storedBuf = Buffer.from(hexHash, 'hex');
+      if (derived.length !== storedBuf.length) return false;
+      return crypto.timingSafeEqual(derived, storedBuf);
+    } catch {
+      return false;
+    }
+  }
+  return timingSafeEqualStr(plain, stored);
+}
+
+function escapeRegex(str) {
+  return String(str || '').slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const BLOCKED_KEYS = new Set(['_id', '__v', 'createdAt', 'updatedAt', '__proto__', 'constructor', 'prototype']);
+
+export function sanitizePayload(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizePayload(item));
+  }
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    const clean = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (BLOCKED_KEYS.has(k) || k.startsWith('$')) continue;
+      clean[k] = sanitizePayload(v);
+    }
+    return clean;
+  }
+  return value;
+}
+
 // 0. ADMIN CREDENTIALS & SECURITY (Single Admin Role Only)
 export async function getAdminCredentials() {
   await ensureMongoConnection();
@@ -244,42 +301,41 @@ export async function getAdminCredentials() {
   return db.admin || null;
 }
 
-export async function updateAdminCredentials({ currentPassword, newUsername, newPassword, name, email }) {
-  const current = await getAdminCredentials();
+export async function authenticateAdmin(username, password) {
+  const cleanUser = String(username || '').trim().toLowerCase();
+  const cleanPass = String(password || '').trim();
+  if (!cleanUser || !cleanPass) return null;
 
-  // Strictly validate against the current active password only (no master/env/default bypass)
-  const existingPassword = (current?.password || '').trim();
-  if (!existingPassword || (currentPassword || '').trim() !== existingPassword) {
-    const error = new Error('Current password does not match. Please verify your current password.');
-    error.statusCode = 400;
-    throw error;
+  await ensureMongoConnection(8000);
+  if (!isMongoConnected()) {
+    const err = new Error('Database connection is initializing. Please try again in a moment.');
+    err.statusCode = 503;
+    throw err;
   }
 
-  const cleanUser = (newUsername || current?.username || '').trim();
-  const cleanPass = (newPassword || current?.password || '').trim();
-  const cleanName = (name !== undefined ? name : current?.name || 'Sayantan Ghosh').trim();
-  const cleanEmail = (email !== undefined ? email : current?.email || 'admin@esyustechnology.com').trim();
+  const doc = await Admin.findOne().sort({ updatedAt: -1, createdAt: 1 });
+  if (!doc || !doc.username || !doc.password) return null;
 
-  if (!cleanUser || cleanUser.length < 3) {
-    const error = new Error('Username must be at least 3 characters long.');
-    error.statusCode = 400;
-    throw error;
+  const activeUser = doc.username.trim().toLowerCase();
+  if (!timingSafeEqualStr(cleanUser, activeUser)) return null;
+  if (!verifyPassword(cleanPass, doc.password)) return null;
+
+  // Transparently upgrade legacy plaintext password to salted scrypt hash without resetting
+  if (!doc.password.startsWith('scrypt$')) {
+    doc.password = hashPassword(cleanPass);
+    doc.role = 'Super Administrator';
+    await doc.save();
   }
 
-  if (!cleanPass || cleanPass.length < 4) {
-    const error = new Error('Password must be at least 4 characters long.');
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const updatedAdmin = {
-    username: cleanUser,
-    password: cleanPass,
+  return {
+    username: doc.username,
     role: 'Super Administrator',
-    name: cleanName,
-    email: cleanEmail
+    name: doc.name || 'Milan Mandal',
+    email: doc.email || 'admin@esyustechnology.com'
   };
+}
 
+export async function updateAdminCredentials({ currentPassword, newUsername, newPassword, name, email }) {
   await ensureMongoConnection(8000);
   if (!isMongoConnected()) {
     const error = new Error('Database connection unavailable. Cannot update admin credentials right now.');
@@ -287,19 +343,54 @@ export async function updateAdminCredentials({ currentPassword, newUsername, new
     throw error;
   }
 
-  let doc = await Admin.findOne().sort({ updatedAt: -1, createdAt: 1 });
-  if (!doc) {
-    doc = await Admin.create(updatedAdmin);
-  } else {
-    doc.username = cleanUser;
-    doc.password = cleanPass;
-    doc.role = 'Super Administrator';
-    doc.name = cleanName;
-    doc.email = cleanEmail;
-    await doc.save();
+  const doc = await Admin.findOne().sort({ updatedAt: -1, createdAt: 1 });
+  const existingPassword = (doc?.password || '').trim();
+  const cleanCurrentPass = String(currentPassword || '').trim();
+
+  if (!doc || !existingPassword || !verifyPassword(cleanCurrentPass, existingPassword)) {
+    const error = new Error('Current password does not match. Please verify your current password.');
+    error.statusCode = 400;
+    throw error;
   }
+
+  const cleanUser = (newUsername || doc.username || '').trim();
+  const cleanNewPass = newPassword !== undefined ? String(newPassword).trim() : '';
+  const cleanName = (name !== undefined ? name : doc.name || 'Sayantan Ghosh').trim();
+  const cleanEmail = (email !== undefined ? email : doc.email || 'admin@esyustechnology.com').trim();
+
+  if (!cleanUser || cleanUser.length < 3) {
+    const error = new Error('Username must be at least 3 characters long.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (cleanNewPass && cleanNewPass.length < 4) {
+    const error = new Error('Password must be at least 4 characters long.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const hashedPass = cleanNewPass
+    ? hashPassword(cleanNewPass)
+    : (existingPassword.startsWith('scrypt$') ? existingPassword : hashPassword(cleanCurrentPass));
+
+  doc.username = cleanUser;
+  doc.password = hashedPass;
+  doc.role = 'Super Administrator';
+  doc.name = cleanName;
+  doc.email = cleanEmail;
+  await doc.save();
+
   // Enforce strictly one admin document in the collection
   await Admin.deleteMany({ _id: { $ne: doc._id } });
+
+  const updatedAdmin = {
+    username: cleanUser,
+    password: hashedPass,
+    role: 'Super Administrator',
+    name: cleanName,
+    email: cleanEmail
+  };
 
   // Update local DB
   const db = getDB();
@@ -327,7 +418,8 @@ export async function getBrandData() {
   return getDB().brand;
 }
 
-export async function updateBrandData(updates) {
+export async function updateBrandData(rawUpdates) {
+  const updates = sanitizePayload(rawUpdates || {});
   await ensureMongoConnection();
   if (isMongoConnected()) {
     let doc = await Brand.findOne();
@@ -361,7 +453,8 @@ export async function getLandingPageData() {
   return db.landingPage || {};
 }
 
-export async function updateLandingPageData(updates) {
+export async function updateLandingPageData(rawUpdates) {
+  const updates = sanitizePayload(rawUpdates || {});
   await ensureMongoConnection();
   if (isMongoConnected()) {
     let doc = await LandingPage.findOne();
@@ -421,7 +514,7 @@ export async function getInquiriesData({ status, search } = {}) {
       query.status = status;
     }
     if (search && search.trim()) {
-      const q = search.trim();
+      const q = escapeRegex(search.trim());
       query.$or = [
         { name: { $regex: q, $options: 'i' } },
         { mobile: { $regex: q, $options: 'i' } },
@@ -470,8 +563,9 @@ export async function createInquiryData(inq) {
   return inq;
 }
 
-export async function updateInquiryData(id, updates) {
+export async function updateInquiryData(id, rawUpdates) {
   if (!id && id !== 0) return null;
+  const updates = sanitizePayload(rawUpdates || {});
   await ensureMongoConnection();
   if (isMongoConnected()) {
     const query = buildIdQuery(id);
@@ -557,8 +651,9 @@ function buildFaqIdQuery(id) {
   return { $or: conditions };
 }
 
-export async function updateServiceData(id, updates) {
+export async function updateServiceData(id, rawUpdates) {
   if (!id && id !== 0) return null;
+  const updates = sanitizePayload(rawUpdates || {});
   await ensureMongoConnection();
   if (isMongoConnected()) {
     const query = buildIdQuery(id);
@@ -619,8 +714,9 @@ export async function createProductData(prod) {
   return prod;
 }
 
-export async function updateProductData(id, updates) {
+export async function updateProductData(id, rawUpdates) {
   if (!id && id !== 0) return null;
+  const updates = sanitizePayload(rawUpdates || {});
   await ensureMongoConnection();
   if (isMongoConnected()) {
     const query = buildIdQuery(id);
@@ -681,8 +777,9 @@ export async function createFaqData(faq) {
   return faq;
 }
 
-export async function updateFaqData(id, updates) {
+export async function updateFaqData(id, rawUpdates) {
   if (!id && id !== 0) return null;
+  const updates = sanitizePayload(rawUpdates || {});
   await ensureMongoConnection();
   if (isMongoConnected()) {
     const query = buildFaqIdQuery(id);

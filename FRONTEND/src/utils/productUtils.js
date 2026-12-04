@@ -60,3 +60,19 @@ export function resolveProductDownload(product) {
   };
 }
 
+export function safeExternalUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return trimmed;
+    }
+  } catch {
+    // reject invalid or unsafe URL protocols
+  }
+  return '';
+}
+

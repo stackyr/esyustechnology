@@ -114,8 +114,11 @@ export default function AdminSecurityModal({ isOpen, onClose, onCredentialsUpdat
         setSuccess('Administrator username and password updated successfully in MERN backend!');
         setCurrentUsername(res.data?.username || newUsername.trim());
         
-        // Update stored user
+        // Update stored session token & user
         try {
+          if (res.token) {
+            localStorage.setItem('esyus_admin_token', res.token);
+          }
           const userObj = JSON.parse(localStorage.getItem('esyus_admin_user') || '{}');
           userObj.username = res.data?.username || newUsername.trim();
           localStorage.setItem('esyus_admin_user', JSON.stringify(userObj));

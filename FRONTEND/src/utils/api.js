@@ -76,7 +76,9 @@ async function request(path, options = {}) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.error || `HTTP error! status: ${res.status}`);
+      const err = new Error(data.error || `HTTP error! status: ${res.status}`);
+      err.status = res.status;
+      throw err;
     }
     return data;
   } catch (err) {

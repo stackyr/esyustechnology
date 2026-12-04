@@ -293,6 +293,9 @@ export default function CustomizationTab({
         setNewAdminPassword('');
         setConfirmAdminPassword('');
         try {
+          if (res.token) {
+            localStorage.setItem('esyus_admin_token', res.token);
+          }
           const userObj = JSON.parse(localStorage.getItem('esyus_admin_user') || '{}');
           userObj.username = res.data?.username || newAdminUsername.trim();
           localStorage.setItem('esyus_admin_user', JSON.stringify(userObj));

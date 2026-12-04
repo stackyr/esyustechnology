@@ -1,6 +1,6 @@
 import React from 'react';
 import { X, CheckCircle2, Clock, Monitor, Smartphone, Cpu, Download } from 'lucide-react';
-import { resolveProductDownload } from '../utils/productUtils';
+import { resolveProductDownload, safeExternalUrl } from '../utils/productUtils';
 
 export default function ProductModal({ product, onClose, _onDownload }) {
   if (!product) return null;
@@ -142,9 +142,9 @@ export default function ProductModal({ product, onClose, _onDownload }) {
             Close Details
           </button>
 
-          {!product.isComingSoon && Boolean(product.downloadUrl) ? (
+          {!product.isComingSoon && Boolean(safeExternalUrl(product.downloadUrl)) ? (
             <a
-              href={product.downloadUrl}
+              href={safeExternalUrl(product.downloadUrl)}
               download={filename}
               target="_blank"
               rel="noopener noreferrer"
