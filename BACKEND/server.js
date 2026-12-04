@@ -369,17 +369,26 @@ app.post('/api/admin/login', async (req, res) => {
     const cleanUser = (username || '').trim().toLowerCase();
     const cleanPass = (password || '').trim();
 
-    // Query active admin credentials from DB (or fallback)
+    await ensureMongoConnection(8000);
+    if (!isMongoConnected()) {
+      return res.status(503).json({
+        success: false,
+        error: 'Database connection is initializing. Please try again in a moment.'
+      });
+    }
+
+    // Strictly verify against the single active admin record in the database
     const adminCreds = await getAdminCredentials();
-    const activeUsername = (adminCreds?.username || 'admin').trim().toLowerCase();
-    const activePassword = (adminCreds?.password || 'admin').trim();
+    if (!adminCreds || !adminCreds.username || !adminCreds.password) {
+      return res.status(503).json({
+        success: false,
+        error: 'Admin credentials unavailable. Please verify database connection.'
+      });
+    }
 
-    const envUser = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
-    const envPass = (process.env.ADMIN_PASSWORD || '').trim();
-
-    // Support DB credentials, or env fallback
-    const isMatch = (cleanUser === activeUsername && cleanPass === activePassword) ||
-                    (envUser && envPass && cleanUser === envUser && cleanPass === envPass);
+    const activeUsername = adminCreds.username.trim().toLowerCase();
+    const activePassword = adminCreds.password.trim();
+    const isMatch = Boolean(cleanUser && cleanPass && cleanUser === activeUsername && cleanPass === activePassword);
 
     if (isMatch) {
       const token = `esyus_adm_${Date.now()}_${randomUUID().slice(0, 8)}`;
@@ -389,10 +398,10 @@ app.post('/api/admin/login', async (req, res) => {
         message: 'Admin authentication successful',
         token,
         admin: {
-          username: adminCreds?.username || cleanUser,
-          role: adminCreds?.role || 'Super Administrator',
-          name: adminCreds?.name || 'Milan Mandal',
-          email: adminCreds?.email || 'admin@esyustechnology.com'
+          username: adminCreds.username,
+          role: 'Super Administrator',
+          name: adminCreds.name || 'Milan Mandal',
+          email: adminCreds.email || 'admin@esyustechnology.com'
         }
       });
     }

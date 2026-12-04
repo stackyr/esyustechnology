@@ -61,16 +61,7 @@ export default function AdminLogin({ onLoginSuccess, onCancel }) {
       if (err.message && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError')) {
         setError(err.message);
       } else {
-        // Fallback offline verification only when backend is unreachable
-        const cleanU = username.trim().toLowerCase();
-        const cleanP = password.trim();
-        if ((cleanU === 'admin' || cleanU === 'admin@esyus.com') && (cleanP === 'admin' || cleanP === 'esyus2027')) {
-          const fallbackToken = `esyus_adm_${Date.now()}`;
-          localStorage.setItem('esyus_admin_token', fallbackToken);
-          if (onLoginSuccess) onLoginSuccess({ username: cleanU, role: 'Super Administrator' });
-        } else {
-          setError(err.message || 'Invalid admin credentials. Please try again.');
-        }
+        setError('Unable to reach authentication server. Please try again.');
       }
     } finally {
       setIsLoading(false);
@@ -138,7 +129,7 @@ export default function AdminLogin({ onLoginSuccess, onCancel }) {
             {/* Username */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-[var(--ink)] flex items-center justify-between">
-                <span>Username or Admin Email</span>
+                <span>Admin Username</span>
               </label>
               <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-[var(--line)] focus-within:border-[var(--c1)] focus-within:ring-2 focus-within:ring-[var(--c1)]/20 transition-all shadow-xs">
                 <User className="w-4 h-4 text-[var(--muted)] shrink-0" />
@@ -146,7 +137,7 @@ export default function AdminLogin({ onLoginSuccess, onCancel }) {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin or admin@esyus.com"
+                  placeholder="Enter admin username"
                   autoFocus
                   required
                   className="w-full bg-transparent text-xs text-[var(--ink)] focus:outline-none font-medium"

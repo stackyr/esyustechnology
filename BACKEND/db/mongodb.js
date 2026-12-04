@@ -204,25 +204,22 @@ async function seedMongoDefaults() {
       }
     }
 
-    // 7. Admin Credentials
+    // 7. Admin Credentials: Seed ONLY if no admin exists yet (never overwrite updated DB credentials)
     const adminCount = await Admin.countDocuments();
-    if (adminCount === 0 && local.admin) {
-      await Admin.create(local.admin);
-      console.log(`[MERN: MongoDB] Seeded initial Admin credentials.`);
-    }
-    // Always sync env Admin credentials if configured
-    if (process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD) {
-      await Admin.updateOne(
-        {},
-        {
-          $set: {
+    if (adminCount === 0) {
+      const initialAdmin = (process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD)
+        ? {
             username: process.env.ADMIN_USERNAME.trim(),
-            password: process.env.ADMIN_PASSWORD.trim()
+            password: process.env.ADMIN_PASSWORD.trim(),
+            role: local.admin?.role || 'Super Administrator',
+            name: local.admin?.name || 'Sayantan Ghosh',
+            email: local.admin?.email || 'admin@esyustechnology.com'
           }
-        },
-        { upsert: true }
-      );
-      console.log(`[MERN: MongoDB] Verified Admin credentials for ${process.env.ADMIN_USERNAME}`);
+        : local.admin;
+      if (initialAdmin) {
+        await Admin.create(initialAdmin);
+        console.log(`[MERN: MongoDB] Seeded initial Admin credentials.`);
+      }
     }
   } catch (e) {
     console.error('[MERN: MongoDB] Seed error:', e.message);
@@ -236,38 +233,30 @@ async function seedMongoDefaults() {
 // Unified Store API (Mongoose with fallback)
 // ==============================================
 
-// 0. ADMIN CREDENTIALS & SECURITY
+// 0. ADMIN CREDENTIALS & SECURITY (Single Admin Role Only)
 export async function getAdminCredentials() {
   await ensureMongoConnection();
   if (isMongoConnected()) {
-    const doc = await Admin.findOne().sort({ createdAt: 1 }).lean();
+    const doc = await Admin.findOne().sort({ updatedAt: -1, createdAt: 1 }).lean();
     if (doc) return doc;
   }
   const db = getDB();
-  return db.admin || {
-    username: 'admin',
-    password: 'admin',
-    role: 'Super Administrator',
-    name: 'Sayantan Ghosh',
-    email: 'admin@esyustechnology.com'
-  };
+  return db.admin || null;
 }
 
 export async function updateAdminCredentials({ currentPassword, newUsername, newPassword, name, email }) {
   const current = await getAdminCredentials();
 
-  // Validate current password
-  const existingPassword = current?.password || 'admin';
-  const envPassword = process.env.ADMIN_PASSWORD || 'admin';
-  const isPassCorrect = currentPassword === existingPassword || currentPassword === envPassword || currentPassword === 'admin';
-  if (!isPassCorrect) {
+  // Strictly validate against the current active password only (no master/env/default bypass)
+  const existingPassword = (current?.password || '').trim();
+  if (!existingPassword || (currentPassword || '').trim() !== existingPassword) {
     const error = new Error('Current password does not match. Please verify your current password.');
     error.statusCode = 400;
     throw error;
   }
 
-  const cleanUser = (newUsername || current?.username || 'admin').trim();
-  const cleanPass = (newPassword || current?.password || 'admin').trim();
+  const cleanUser = (newUsername || current?.username || '').trim();
+  const cleanPass = (newPassword || current?.password || '').trim();
   const cleanName = (name !== undefined ? name : current?.name || 'Sayantan Ghosh').trim();
   const cleanEmail = (email !== undefined ? email : current?.email || 'admin@esyustechnology.com').trim();
 
@@ -286,24 +275,31 @@ export async function updateAdminCredentials({ currentPassword, newUsername, new
   const updatedAdmin = {
     username: cleanUser,
     password: cleanPass,
-    role: current?.role || 'Super Administrator',
+    role: 'Super Administrator',
     name: cleanName,
     email: cleanEmail
   };
 
-  await ensureMongoConnection();
-  if (isMongoConnected()) {
-    let doc = await Admin.findOne();
-    if (!doc) {
-      doc = await Admin.create(updatedAdmin);
-    } else {
-      doc.username = cleanUser;
-      doc.password = cleanPass;
-      doc.name = cleanName;
-      doc.email = cleanEmail;
-      await doc.save();
-    }
+  await ensureMongoConnection(8000);
+  if (!isMongoConnected()) {
+    const error = new Error('Database connection unavailable. Cannot update admin credentials right now.');
+    error.statusCode = 503;
+    throw error;
   }
+
+  let doc = await Admin.findOne().sort({ updatedAt: -1, createdAt: 1 });
+  if (!doc) {
+    doc = await Admin.create(updatedAdmin);
+  } else {
+    doc.username = cleanUser;
+    doc.password = cleanPass;
+    doc.role = 'Super Administrator';
+    doc.name = cleanName;
+    doc.email = cleanEmail;
+    await doc.save();
+  }
+  // Enforce strictly one admin document in the collection
+  await Admin.deleteMany({ _id: { $ne: doc._id } });
 
   // Update local DB
   const db = getDB();
