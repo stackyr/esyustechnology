@@ -51,7 +51,7 @@ const LandingPageSchema = new mongoose.Schema({
     headline: { type: String, default: "Building dependable software for real-world businesses" },
     lead: { type: String, default: "Established to solve one critical problem: businesses losing hours of productivity to cloud server outages and complicated tools." },
     motive: { type: String, default: "Transforming complex enterprise technology into simple, intuitive, and easy-to-use software that empowers everyday business." },
-    founderQuote: { type: String, default: "We bridge the gap between heavy enterprise needs and practical everyday reliability with high-performance desktop software and modern digital systems that never stop working." },
+    founderQuote: { type: String, default: "We bridge the gap between complex business challenges and everyday usability—building reliable web, mobile, and desktop software engineered to help businesses grow without limits." },
     founderPhoto: { type: String, default: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120" },
     officePhoto: { type: String, default: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=900" },
     corporateBio: { type: String, default: "Headquartered in Sector V, Kolkata, we engineer reliable Windows desktop software, native Android applications, and enterprise web solutions engineered with 100% operational autonomy." },

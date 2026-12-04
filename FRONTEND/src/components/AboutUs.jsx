@@ -56,7 +56,7 @@ export default function AboutUs({ onContactClick, dataVersion = 0 }) {
             </svg>
             <blockquote className="voice__text">
               <p>
-                "{about.founderQuote || 'We bridge the gap between heavy enterprise needs and practical everyday reliability with offline-first desktop software and modern digital systems that never stop working.'}"
+                "{about.founderQuote || 'We bridge the gap between complex business challenges and everyday usability—building reliable web, mobile, and desktop software engineered to help businesses grow without limits.'}"
               </p>
             </blockquote>
             <figcaption className="voice__who flex items-center gap-3">

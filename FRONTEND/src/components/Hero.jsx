@@ -5,6 +5,13 @@ export default function Hero({ onExploreServices, onViewApplications, onDownload
   const { brand, landingPage } = useData();
   const COMPANY_INFO = brand || {};
   const hero = landingPage?.hero || {};
+  const teamMembers = Array.isArray(landingPage?.team?.members) ? landingPage.team.members : [];
+  const founderMember = teamMembers.find((m) => /\bfounder\b/i.test(m?.role || '') && !/co[-\s]?founder/i.test(m?.role || '')) || teamMembers[0];
+  const coFounderMember = teamMembers.find((m) => /co[-\s]?founder/i.test(m?.role || '')) || teamMembers[1];
+  const founderAvatar = founderMember?.avatar || landingPage?.about?.founderPhoto || hero.founderPhoto || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120";
+  const coFounderAvatar = coFounderMember?.avatar || hero.coFounderPhoto || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200";
+  const founderName = founderMember?.name || COMPANY_INFO.founder || 'Founder';
+  const coFounderName = coFounderMember?.name || COMPANY_INFO.coFounder || 'Co-Founder';
   const videoRef = useRef(null);
 
   // Rock-solid, continuous video playback controller with concurrency guard & auto-loop recovery
@@ -149,17 +156,17 @@ export default function Hero({ onExploreServices, onViewApplications, onDownload
             )}
           </h1>
 
-          <a className="crew" href="#team" title={`Leadership: ${COMPANY_INFO.founder} & ${COMPANY_INFO.coFounder} — West Bengal`}>
+          <a className="crew" href="#team" title={`Leadership: ${founderName} & ${coFounderName} — West Bengal`}>
             <span className="crew__img">
               <img
-                src={hero.founderPhoto || landingPage?.about?.founderPhoto || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120"}
-                alt={`${COMPANY_INFO.founder} — Founder`}
+                src={founderAvatar}
+                alt={`${founderName} — Founder`}
               />
             </span>
             <span className="crew__img">
               <img
-                src={hero.coFounderPhoto || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200"}
-                alt={`${COMPANY_INFO.coFounder} — Co-Founder`}
+                src={coFounderAvatar}
+                alt={`${coFounderName} — Co-Founder`}
               />
             </span>
             <span className="ibtn" aria-hidden="true">

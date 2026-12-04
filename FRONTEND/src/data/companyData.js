@@ -457,7 +457,7 @@ export const LANDING_PAGE_SECTIONS = {
     headline: "Building dependable software for real-world businesses",
     lead: "Established to solve one critical problem: businesses losing hours of productivity to cloud server outages and complicated tools.",
     motive: "Transforming complex enterprise technology into simple, intuitive, and easy-to-use software that empowers everyday business.",
-    founderQuote: "We bridge the gap between heavy enterprise needs and practical everyday reliability with offline-first desktop software and modern digital systems that never stop working.",
+    founderQuote: "We bridge the gap between complex business challenges and everyday usability—building reliable web, mobile, and desktop software engineered to help businesses grow without limits.",
     founderPhoto: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=120",
     officePhoto: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80&w=900",
     corporateBio: "Headquartered in Sector V, Kolkata, we engineer reliable Windows desktop software, native Android applications, and enterprise web solutions engineered with 100% offline autonomy.",
